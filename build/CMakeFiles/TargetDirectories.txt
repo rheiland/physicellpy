@@ -1,4 +1,0 @@
-/Users/heiland/git/physicellpy/build/CMakeFiles/physicell_core.dir
-/Users/heiland/git/physicellpy/build/CMakeFiles/physicell_py.dir
-/Users/heiland/git/physicellpy/build/CMakeFiles/edit_cache.dir
-/Users/heiland/git/physicellpy/build/CMakeFiles/rebuild_cache.dir

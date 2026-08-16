@@ -4,8 +4,12 @@ project(physicell_py LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Path to your PhysiCell checkout (adjust or pass with -DPHYSICELL_ROOT=...)
-set(PHYSICELL_ROOT "${CMAKE_SOURCE_DIR}/../PhysiCell" CACHE PATH "PhysiCell source root")
+# Path to your PhysiCell checkout (adjust or pass with -DPHYSICELL_ROOT=...).
+# Defaults to the PhysiCell_rheiland_dev fork vendored in this repo rather than
+# vanilla PhysiCell -- headers this project's bindings depend on (Cell,
+# Phenotype, Cell_Definition, Microenvironment, PhysiCell_settings, etc.)
+# are compatible between the two, verified by diffing them directly.
+set(PHYSICELL_ROOT "${CMAKE_SOURCE_DIR}/PhysiCell_rheiland_dev" CACHE PATH "PhysiCell source root")
 
 # --- Step 1: build /core and /BioFVM sources as a plain static library ---
 # PhysiCell has no CMakeLists of its own (it ships a Makefile), so we glob
@@ -31,7 +35,41 @@ target_include_directories(physicell_core PUBLIC
     "${PHYSICELL_ROOT}/BioFVM"
     "${PHYSICELL_ROOT}/modules"
 )
-# PhysiCell uses OpenMP internally for the mechanics/diffusion loops
+# PhysiCell uses OpenMP internally for the mechanics/diffusion loops.
+#
+# On Apple, prefer Apple clang + Homebrew's libomp over GCC's libgomp.
+# GCC's libgomp has a confirmed bad interaction with being dlopen()'d as
+# a Python extension module on macOS: its thread-pool/teardown races
+# intermittently once loaded into a running Python process (heap
+# corruption or segfaults), even though the exact same PhysiCell/BioFVM
+# code runs cleanly every time as a normal linked C++ executable --
+# verified directly (10/10 clean standalone runs vs. intermittent
+# crashes only when the GCC-built module was imported into Python).
+# Apple clang has no bundled OpenMP runtime, hence the libomp dependency
+# (`brew install libomp`).
+if(APPLE)
+    execute_process(
+        COMMAND brew --prefix libomp
+        OUTPUT_VARIABLE LIBOMP_PREFIX
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET
+    )
+    if(NOT LIBOMP_PREFIX)
+        set(LIBOMP_PREFIX "/opt/homebrew/opt/libomp")
+    endif()
+    if(EXISTS "${LIBOMP_PREFIX}/include/omp.h")
+        set(OpenMP_CXX_FLAGS "-Xpreprocessor -fopenmp -I${LIBOMP_PREFIX}/include")
+        set(OpenMP_CXX_LIB_NAMES "omp")
+        set(OpenMP_omp_LIBRARY "${LIBOMP_PREFIX}/lib/libomp.dylib")
+    else()
+        message(WARNING "libomp not found at ${LIBOMP_PREFIX} -- install it with "
+            "'brew install libomp'. Without it, find_package(OpenMP) below may fall "
+            "back to GCC's libgomp (e.g. if CMAKE_CXX_COMPILER=g++-14 is cached/passed "
+            "explicitly), which is known to crash intermittently once this module is "
+            "imported into Python -- see the comment above this block.")
+    endif()
+endif()
+
 find_package(OpenMP REQUIRED)
 target_link_libraries(physicell_core PUBLIC OpenMP::OpenMP_CXX)
 

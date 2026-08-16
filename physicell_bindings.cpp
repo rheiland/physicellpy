@@ -41,7 +41,13 @@
 #include "../core/PhysiCell_custom.h"
 #include "../core/PhysiCell_constants.h"
 #include "../core/PhysiCell_cell_container.h"
+#include "../core/PhysiCell_utilities.h"      // UniformRandom
+#include "../core/PhysiCell_signal_behavior.h"  // setup_signal_behavior_dictionaries
+#include "../core/PhysiCell_rules.h"            // setup_cell_rules
 #include "../modules/PhysiCell_settings.h"   // load_PhysiCell_config_file, PhysiCell_settings
+#include "../modules/PhysiCell_MultiCellDS.h"  // save_PhysiCell_to_MultiCellDS_v2
+#include "../modules/PhysiCell_pathology.h"    // SVG_plot, create_plot_legend, built-in coloring functions
+#include "../modules/PhysiCell_geometry.h"     // load_cells_from_pugixml, set_parameters_from_distributions
 #include "../BioFVM/BioFVM_microenvironment.h"  // initialize_microenvironment, global microenvironment
 #include <omp.h>
 
@@ -51,6 +57,22 @@ using namespace BioFVM;
 
 // declared in microenvironment_bindings.cpp
 void add_microenvironment_bindings(py::module_ &m);
+
+// Looks up one of PhysiCell_pathology.h's built-in cell_coloring_function
+// implementations by name -- see the comment above save_svg() below for
+// why this is name-based rather than accepting a Python callable directly.
+static std::vector<std::string> (*resolve_cell_coloring_function(const std::string &name))(Cell*)
+{
+    if (name == "live_dead")         return false_cell_coloring_live_dead;
+    if (name == "simple")            return simple_cell_coloring;
+    if (name == "cytometry")         return false_cell_coloring_cytometry;
+    if (name == "by_number")         return paint_by_number_cell_coloring;
+    if (name == "ki67")              return false_cell_coloring_Ki67;
+    if (name == "cycling_quiescent") return false_cell_coloring_cycling_quiescent;
+    if (name == "hematoxylin_eosin") return hematoxylin_and_eosin_cell_coloring;
+    throw std::runtime_error("unknown cell_coloring '" + name + "' -- choose one of: "
+        "live_dead, simple, cytometry, by_number, ki67, cycling_quiescent, hematoxylin_eosin");
+}
 
 PYBIND11_MODULE(physicell_py, m)
 {
@@ -309,8 +331,9 @@ PYBIND11_MODULE(physicell_py, m)
     // ---------------------------------------------------------------
     // initialize(config_path) -- runs PhysiCell's real startup sequence.
     //
-    // This is assembled by reading sample_projects/template/main.cpp
-    // directly rather than guessing: main.cpp normally does (in order)
+    // This is assembled by reading sample_projects/template/main.cpp AND
+    // custom_modules/custom.cpp's create_cell_types() directly rather than
+    // guessing: a standard PhysiCell run does (in order)
     //   1. load_PhysiCell_config_file(path)     -- parses XML, populates
     //      PhysiCell_settings, calls setup_microenvironment_from_XML()
     //      internally (registers substrates/domain options), and reads
@@ -321,17 +344,31 @@ PYBIND11_MODULE(physicell_py, m)
     //      NOT called automatically by step 1
     //   4. initialize_cell_definitions_from_pugixml()  -- populates
     //      cell_defaults and any named types from <cell_definitions>
-    //   5. create_cell_container_for_microenvironment(...) -- required
+    //   5. setup_signal_behavior_dictionaries() -- populates the
+    //      signal_to_int/behavior_to_int lookup tables that
+    //      get_single_signal(cell, "name")/find_signal_index(name) and
+    //      friends depend on. NOT called by anything in core/ or modules/
+    //      -- every sample project's own create_cell_types() calls it, and
+    //      earlier versions of this binding didn't, so EVERY name-based
+    //      signal lookup (e.g. the "necrotic" check in
+    //      advance_bundled_phenotype_functions) silently failed and
+    //      printed "having trouble finding X" / "Why would you ask for
+    //      array[-1]?" -- harmless in that specific guarded call site, but
+    //      still wrong, and worth fixing regardless.
+    //   6. setup_cell_rules() -- parses <cell_rules> from the config
+    //      (rules_enabled only ever gets set true inside this function --
+    //      nowhere in core/modules sets it from XML directly), so without
+    //      this call, a config's cell_rules.csv was being silently
+    //      ignored: rules_enabled stayed false and apply_ruleset() never
+    //      ran, even though enabled="true" in the config said it should.
+    //   7. create_cell_container_for_microenvironment(...) -- required
     //      before create_cell() will behave correctly; without this the
     //      Cell_Container's spatial indexing doesn't exist yet
     //
-    // Deliberately NOT included: create_cell_types() and setup_tissue().
-    // Those two are user/model-specific functions that live in each
-    // sample project's own custom_modules/custom.cpp -- there's no
-    // generic version of "place my initial cells" to call here. After
-    // initialize(), create your own cells from Python via
-    // pc.create_cell(pc.cell_defaults) or a Cell_Definition you built
-    // from it.
+    // Deliberately NOT included: create_cell_types()'s model-specific
+    // parts (custom phenotype/rule function wiring) and a sample project's
+    // own setup_tissue() (use pc.setup_tissue() for the generic case, or
+    // place cells yourself for anything custom).
     // ---------------------------------------------------------------
     m.def("initialize", [](const std::string &config_path, double mechanics_voxel_size) {
         bool ok = load_PhysiCell_config_file(config_path);
@@ -342,16 +379,191 @@ PYBIND11_MODULE(physicell_py, m)
 
         initialize_microenvironment();
         initialize_cell_definitions_from_pugixml();
+        setup_signal_behavior_dictionaries();
+        setup_cell_rules();
 
         create_cell_container_for_microenvironment(microenvironment, mechanics_voxel_size);
     }, py::arg("config_path"), py::arg("mechanics_voxel_size") = 30.0,
        "Load a PhysiCell_settings.xml config and run the standard startup "
-       "sequence (microenvironment + cell definitions + cell container). "
-       "Call this once before create_cell(). Does NOT place any initial "
-       "cells -- that's model-specific and left to your own Python code.");
+       "sequence (microenvironment + cell definitions + signal/behavior "
+       "dictionaries + cell rules + cell container). Call this once before "
+       "create_cell(). Does NOT place any initial cells -- call "
+       "setup_tissue() for the generic case, or place cells yourself.");
 
     m.def("config_folder", []() { return PhysiCell_settings.folder; },
           "Output folder as set by the loaded config's <save><folder> option");
+
+    // ---------------------------------------------------------------
+    // setup_tissue() -- generic initial-cell-placement helper.
+    //
+    // Every PhysiCell sample project defines its own setup_tissue() in
+    // custom_modules/custom.cpp -- never compiled into this module (see
+    // the comment above initialize()) since it's normally model-specific.
+    // This reimplements the part of that pattern which ISN'T
+    // model-specific, verified against several sample projects'
+    // setup_tissue() (e.g. tests/basic_cancer_immune_drug/custom_modules/
+    // custom.cpp): place parameters.ints("number_of_cells") cells of
+    // EVERY registered cell type at random positions across the domain
+    // (skipped, not an error, if the config doesn't define that int
+    // parameter), then load any CSV-specified cells
+    // (load_cells_from_pugixml(), driven by <initial_conditions> in the
+    // config) and apply <initial_parameter_distributions>
+    // (set_parameters_from_distributions()). Unlike a sample project's
+    // own setup_tissue(), this never references a cell type by name, so
+    // it works against any config. If you need placement logic beyond
+    // this (e.g. a specific initial geometry), write it in Python instead,
+    // the same way tests/run_sim.py places cells manually.
+    // ---------------------------------------------------------------
+    m.def("setup_tissue", []() {
+        double Xmin = microenvironment.mesh.bounding_box[0];
+        double Ymin = microenvironment.mesh.bounding_box[1];
+        double Zmin = microenvironment.mesh.bounding_box[2];
+        double Xmax = microenvironment.mesh.bounding_box[3];
+        double Ymax = microenvironment.mesh.bounding_box[4];
+        double Zmax = microenvironment.mesh.bounding_box[5];
+
+        if (default_microenvironment_options.simulate_2D)
+        {
+            Zmin = 0.0;
+            Zmax = 0.0;
+        }
+
+        double Xrange = Xmax - Xmin;
+        double Yrange = Ymax - Ymin;
+        double Zrange = Zmax - Zmin;
+
+        int n_per_type = 0;
+        if (parameters.ints.find_index("number_of_cells") >= 0)
+            n_per_type = parameters.ints("number_of_cells");
+
+        for (size_t k = 0; k < cell_definitions_by_index.size(); k++)
+        {
+            Cell_Definition *pCD = cell_definitions_by_index[k];
+            for (int n = 0; n < n_per_type; n++)
+            {
+                std::vector<double> position = {0.0, 0.0, 0.0};
+                position[0] = Xmin + UniformRandom() * Xrange;
+                position[1] = Ymin + UniformRandom() * Yrange;
+                position[2] = Zmin + UniformRandom() * Zrange;
+
+                Cell *pC = create_cell(*pCD);
+                pC->assign_position(position);
+            }
+        }
+
+        load_cells_from_pugixml();
+        set_parameters_from_distributions();
+    }, "Generic initial-tissue-placement helper: places parameters.ints('number_of_cells') "
+       "cells of every registered cell type at random positions across the domain (skipped "
+       "if that int parameter isn't defined in the config), then loads any CSV-specified "
+       "cells and applies <initial_parameter_distributions> from the config. Unlike a sample "
+       "project's own setup_tissue(), this doesn't reference any cell type by name.");
+
+    // ---------------------------------------------------------------
+    // run_simulation_step() -- advance the simulation by one diffusion_dt.
+    //
+    // This is the "biggest gotcha" the README warns about: PhysiCell's
+    // actual time-stepping normally lives entirely in main.cpp's while
+    // loop, never exposed to Python. This binding is that loop's body,
+    // copied verbatim from sample_projects/template/main.cpp:
+    //   microenvironment.simulate_diffusion_decay( diffusion_dt );
+    //   cell_container->update_all_cells( PhysiCell_globals.current_time );
+    //   PhysiCell_globals.current_time += diffusion_dt;
+    // update_all_cells(t) (the 1-arg overload, PhysiCell_cell_container.cpp:114)
+    // already pulls phenotype_dt/mechanics_dt/diffusion_dt from the same
+    // globals main.cpp uses, so a Python for-loop calling this repeatedly
+    // reproduces the real simulation, just without main.cpp's periodic
+    // SVG/MultiCellDS saving.
+    // ---------------------------------------------------------------
+    m.def("run_simulation_step", []() {
+        microenvironment.simulate_diffusion_decay(diffusion_dt);
+        ((Cell_Container *)microenvironment.agent_container)->update_all_cells(PhysiCell_globals.current_time);
+        PhysiCell_globals.current_time += diffusion_dt;
+    }, "Advance the simulation by one diffusion_dt: diffusion/decay, then cell "
+       "mechanics/phenotype update, then current_time += diffusion_dt. Call this "
+       "from a Python loop to actually step the simulation forward.");
+
+    m.def("current_time", []() { return PhysiCell_globals.current_time; },
+          "Current simulation time (minutes), as advanced by run_simulation_step()");
+
+    m.def("max_time", []() { return PhysiCell_settings.max_time; },
+          "Simulation end time (minutes) from the loaded config's <max_time>");
+
+    m.def("diffusion_dt", []() { return diffusion_dt; },
+          "Diffusion/mechanics time step (minutes) from the loaded config");
+
+    // ---------------------------------------------------------------
+    // save_multicellds(filename_base) -- MultiCellDS v2 snapshot.
+    //
+    // save_PhysiCell_to_MultiCellDS_v2 writes an XML index plus MATLAB
+    // .mat files for the mesh/microenvironment/cells (main.cpp's usual
+    // call, e.g. filename_base = "<folder>/output00000001"). The MATLAB
+    // flags it depends on (set_save_biofvm_mesh_as_matlab, etc., see
+    // BioFVM_MultiCellDS.h) already default to true, matching the values
+    // main.cpp sets explicitly, so no extra setup call is needed here.
+    // ---------------------------------------------------------------
+    m.def("save_multicellds", [](const std::string &filename_base) {
+        save_PhysiCell_to_MultiCellDS_v2(filename_base, microenvironment, PhysiCell_globals.current_time);
+    }, py::arg("filename_base"),
+       "Write a MultiCellDS v2 snapshot (XML index + MATLAB .mat mesh/microenvironment/cell "
+       "files) at the current simulation time. filename_base has no extension -- PhysiCell "
+       "appends its own, e.g. pc.save_multicellds(pc.config_folder() + '/output00000001').");
+
+    // ---------------------------------------------------------------
+    // SVG snapshots -- resolve a coloring scheme by name rather than
+    // accepting a Python callable. PhysiCell_pathology.h's cell_coloring_
+    // function parameter is a raw C function pointer
+    // (std::vector<std::string> (*)(Cell*)), and the model-specific
+    // functions sample projects normally pass (e.g. main.cpp's
+    // my_coloring_function) live in each project's own custom_modules/
+    // custom.cpp -- there's no generic one to call by default. Routing
+    // Python callables through here would need pybind11/functional.h
+    // plus a std::function call site patched into PhysiCell_pathology.cpp,
+    // which the README already flags as future work (see "What's
+    // deliberately NOT wrapped"). For now, expose PhysiCell's own
+    // general-purpose built-ins (PhysiCell_pathology.h) by name.
+    // ---------------------------------------------------------------
+    // Default is "by_number" (color by cell type), not "live_dead" --
+    // matches what most sample projects' own coloring functions do (usually
+    // just paint_by_number_cell_coloring), and is far more useful
+    // out-of-the-box for any multi-cell-type config: "live_dead" only
+    // encodes death status, so every live cell of every type renders
+    // identically, which looks broken for configs with several cell types
+    // (verified: a 4-type, 621-cell config produced exactly 2 distinct
+    // fill colors total under "live_dead", vs. 4 distinct colors matching
+    // the 4 registered types under "by_number").
+    m.def("save_svg", [](const std::string &filename, const std::string &cell_coloring, double z_slice) {
+        SVG_plot(filename, microenvironment, z_slice, PhysiCell_globals.current_time,
+                 resolve_cell_coloring_function(cell_coloring), paint_by_density_percentage);
+    }, py::arg("filename"), py::arg("cell_coloring") = "by_number", py::arg("z_slice") = 0.0,
+       "Write an SVG cross-section snapshot (cells over a substrate density colormap) at the "
+       "current simulation time. cell_coloring picks one of PhysiCell's built-in schemes: "
+       "'by_number' (default, colors by cell type), 'live_dead', 'simple', 'cytometry', 'ki67', "
+       "'cycling_quiescent', 'hematoxylin_eosin'. Set pc.svg_options.length_bar etc. beforehand "
+       "to match main.cpp's PhysiCell_SVG_options.length_bar = 200 convention.");
+
+    m.def("save_svg_legend", [](const std::string &filename, const std::string &cell_coloring) {
+        create_plot_legend(filename, resolve_cell_coloring_function(cell_coloring));
+    }, py::arg("filename"), py::arg("cell_coloring") = "by_number",
+       "Write an SVG legend for the given cell_coloring scheme (see save_svg()), listing every "
+       "registered cell type's color.");
+
+    // ---------------------------------------------------------------
+    // svg_options -- PhysiCell_SVG_options, the same global struct
+    // main.cpp mutates directly (PhysiCell_SVG_options.length_bar = 200)
+    // before its first SVG_plot() call.
+    // ---------------------------------------------------------------
+    py::class_<PhysiCell_SVG_options_struct>(m, "SVGOptions")
+        .def_readwrite("plot_nuclei", &PhysiCell_SVG_options_struct::plot_nuclei)
+        .def_readwrite("length_bar", &PhysiCell_SVG_options_struct::length_bar)
+        .def_readwrite("font_size", &PhysiCell_SVG_options_struct::font_size)
+        .def_readwrite("font_color", &PhysiCell_SVG_options_struct::font_color)
+        .def_readwrite("font", &PhysiCell_SVG_options_struct::font)
+        .def_readwrite("simulation_time_units", &PhysiCell_SVG_options_struct::simulation_time_units)
+        .def_readwrite("simulation_space_units", &PhysiCell_SVG_options_struct::simulation_space_units)
+        .def_readwrite("label_time_units", &PhysiCell_SVG_options_struct::label_time_units);
+
+    m.attr("svg_options") = py::cast(&PhysiCell_SVG_options, py::return_value_policy::reference);
 
     m.def("create_cell", [](Cell_Definition &def) -> Cell* {
         return create_cell(def);
