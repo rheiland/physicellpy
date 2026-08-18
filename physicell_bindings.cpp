@@ -35,6 +35,8 @@
 #include <pybind11/stl.h>
 #include <pybind11/numpy.h>       // needed here too: Cell::nearest_density_vector() returns py::array_t
 #include <pybind11/functional.h>  // for wrapping function-pointer members (update_phenotype, etc.)
+#include <unordered_map>
+#include <iostream>
 
 #include "../core/PhysiCell_cell.h"
 #include "../core/PhysiCell_phenotype.h"
@@ -72,6 +74,121 @@ static std::vector<std::string> (*resolve_cell_coloring_function(const std::stri
     if (name == "hematoxylin_eosin") return hematoxylin_and_eosin_cell_coloring;
     throw std::runtime_error("unknown cell_coloring '" + name + "' -- choose one of: "
         "live_dead, simple, cytometry, by_number, ki67, cycling_quiescent, hematoxylin_eosin");
+}
+
+// ---------------------------------------------------------------
+// Python-callable phenotype hooks (update_phenotype, custom_cell_rule,
+// contact_function) -- the "deliberately NOT wrapped" item the README used
+// to flag, now wired up. Cell_Functions' fields (core/PhysiCell_phenotype.h)
+// are raw C function pointers, e.g.
+//   void (*update_phenotype)( Cell* pCell, Phenotype& phenotype, double dt );
+// which can't directly hold a Python callable. Rather than patching
+// PhysiCell's own headers to use std::function (this project's whole
+// approach is to wrap PhysiCell unmodified, not fork it), each hook gets
+// ONE fixed C++ trampoline matching the real signature, installed as the
+// actual function pointer; the trampoline looks up a registered
+// py::function in a side table keyed by the calling Cell* and invokes it.
+//
+// Two correctness requirements this depends on, both handled below:
+//
+// 1. GIL safety. update_phenotype/custom_cell_rule are called from inside
+//    Cell_Container::update_all_cells' `#pragma omp parallel for` regions
+//    (core/PhysiCell_cell_container.cpp) -- i.e. from multiple native
+//    OpenMP worker threads at once, none of which start out holding
+//    Python's GIL. Each trampoline acquires it (py::gil_scoped_acquire)
+//    before touching any Python object, which also serializes Python-side
+//    execution across threads -- an unavoidable cost of calling into
+//    Python from a parallel region, not a bug. The other half of this: the
+//    calling Python thread (running run_simulation_step()) must RELEASE
+//    the GIL first, or the worker threads calling gil_scoped_acquire would
+//    deadlock waiting for a GIL the main thread never gives up while it's
+//    blocked inside the C++ call. See py::call_guard<py::gil_scoped_release>()
+//    on run_simulation_step()'s binding below.
+//
+// 2. Reference semantics. pybind11's default cast policy for an lvalue
+//    reference/value (not a pointer) is to COPY -- so naively passing
+//    `phenotype` (a Phenotype&) into the Python call would hand the
+//    callback a disconnected copy, silently discarding every mutation it
+//    makes. Casting the ADDRESS with return_value_policy::reference
+//    (`py::cast(&phenotype, py::return_value_policy::reference)`) instead
+//    wraps the real object, so e.g. `phenotype.secretion.set_secretion_rate(...)`
+//    from Python actually changes the cell's real phenotype -- verified
+//    against how existing bindings already rely on def_readwrite's default
+//    reference_internal semantics for nested members (Phenotype.volume,
+//    etc.), which only works at all if the top-level object itself is a
+//    live reference, not a copy.
+//
+// A Python exception escaping the trampoline into PhysiCell's C++ call
+// site (inside an OpenMP parallel region) is undefined behavior -- OpenMP
+// doesn't support propagating C++ exceptions across a parallel region
+// boundary, so an uncaught one reliably calls std::terminate() and aborts
+// the whole process. Every trampoline therefore catches py::error_already_set
+// and logs it rather than letting it propagate.
+//
+// Registration works at two granularities, matching how Cell_Functions
+// itself already behaves: CellDefinition.set_X(...) takes effect for every
+// create_cell() call against that definition from then on (create_cell()
+// below propagates the registered callback into the new Cell's own side
+// table, mirroring how it already copies `cd.functions` structurally), and
+// Cell.set_X(...) overrides it for that one cell instance.
+// ---------------------------------------------------------------
+static std::unordered_map<Cell*, py::function> g_update_phenotype_by_cell;
+static std::unordered_map<Cell_Definition*, py::function> g_update_phenotype_by_definition;
+
+static void python_update_phenotype_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_update_phenotype_by_cell.find(pCell);
+    if (it == g_update_phenotype_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pCell, py::return_value_policy::reference),
+                    py::cast(&phenotype, py::return_value_policy::reference),
+                    dt);
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicell_py] Python update_phenotype callback on cell ID="
+                   << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
+}
+
+static std::unordered_map<Cell*, py::function> g_custom_cell_rule_by_cell;
+static std::unordered_map<Cell_Definition*, py::function> g_custom_cell_rule_by_definition;
+
+static void python_custom_cell_rule_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_custom_cell_rule_by_cell.find(pCell);
+    if (it == g_custom_cell_rule_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pCell, py::return_value_policy::reference),
+                    py::cast(&phenotype, py::return_value_policy::reference),
+                    dt);
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicell_py] Python custom_cell_rule callback on cell ID="
+                   << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
+}
+
+static std::unordered_map<Cell*, py::function> g_contact_function_by_cell;
+static std::unordered_map<Cell_Definition*, py::function> g_contact_function_by_definition;
+
+static void python_contact_function_trampoline(Cell* pMe, Phenotype& phenoMe, Cell* pOther, Phenotype& phenoOther, double dt)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_contact_function_by_cell.find(pMe);
+    if (it == g_contact_function_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pMe, py::return_value_policy::reference),
+                    py::cast(&phenoMe, py::return_value_policy::reference),
+                    py::cast(pOther, py::return_value_policy::reference),
+                    py::cast(&phenoOther, py::return_value_policy::reference),
+                    dt);
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicell_py] Python contact_function callback on cell ID="
+                   << pMe->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
 }
 
 PYBIND11_MODULE(physicell_py, m)
@@ -279,7 +396,44 @@ PYBIND11_MODULE(physicell_py, m)
         .def_readwrite("name", &Cell_Definition::name)
         .def_readwrite("type", &Cell_Definition::type)
         .def_readwrite("phenotype", &Cell_Definition::phenotype)
-        .def_readonly("custom_data", &Cell_Definition::custom_data);
+        .def_readonly("custom_data", &Cell_Definition::custom_data)
+        // ---------------------------------------------------------------
+        // Python-callable phenotype hooks -- see the trampoline comment
+        // above PYBIND11_MODULE for the GIL/reference-semantics reasoning.
+        // Setting these here affects every create_cell() call against this
+        // definition from now on (create_cell() propagates the callback to
+        // each new Cell), matching how a real Cell_Definition's raw
+        // function pointers already get copied into every cell created
+        // from it.
+        // ---------------------------------------------------------------
+        .def("set_update_phenotype", [](Cell_Definition &cd, py::function f) {
+            g_update_phenotype_by_definition[&cd] = f;
+            cd.functions.update_phenotype = python_update_phenotype_trampoline;
+        }, "Register a Python callable update_phenotype(cell, phenotype, dt) hook, "
+           "applied to every future create_cell() call against this definition.")
+        .def("clear_update_phenotype", [](Cell_Definition &cd) {
+            g_update_phenotype_by_definition.erase(&cd);
+            cd.functions.update_phenotype = NULL;
+        })
+        .def("set_custom_cell_rule", [](Cell_Definition &cd, py::function f) {
+            g_custom_cell_rule_by_definition[&cd] = f;
+            cd.functions.custom_cell_rule = python_custom_cell_rule_trampoline;
+        }, "Register a Python callable custom_cell_rule(cell, phenotype, dt) hook, "
+           "applied to every future create_cell() call against this definition.")
+        .def("clear_custom_cell_rule", [](Cell_Definition &cd) {
+            g_custom_cell_rule_by_definition.erase(&cd);
+            cd.functions.custom_cell_rule = NULL;
+        })
+        .def("set_contact_function", [](Cell_Definition &cd, py::function f) {
+            g_contact_function_by_definition[&cd] = f;
+            cd.functions.contact_function = python_contact_function_trampoline;
+        }, "Register a Python callable contact_function(cell, phenotype, other_cell, "
+           "other_phenotype, dt) hook, called for each spring-attached neighbor. "
+           "Applied to every future create_cell() call against this definition.")
+        .def("clear_contact_function", [](Cell_Definition &cd) {
+            g_contact_function_by_definition.erase(&cd);
+            cd.functions.contact_function = NULL;
+        });
 
     // The global template every sample project actually starts from.
     // Exposed as a module-level attribute so Python can do:
@@ -321,6 +475,39 @@ PYBIND11_MODULE(physicell_py, m)
         }, "Zero-copy view of the local substrate concentrations at this cell's voxel")
         .def("__repr__", [](Cell &c) {
             return "<Cell ID=" + std::to_string(c.ID) + " type='" + c.type_name + "'>";
+        })
+        // ---------------------------------------------------------------
+        // Per-cell overrides of the same Python-callable hooks CellDefinition
+        // exposes above -- takes effect for just this one cell instance,
+        // same as directly assigning a different raw function pointer onto
+        // one Cell's .functions would in C++.
+        // ---------------------------------------------------------------
+        .def("set_update_phenotype", [](Cell &c, py::function f) {
+            g_update_phenotype_by_cell[&c] = f;
+            c.functions.update_phenotype = python_update_phenotype_trampoline;
+        }, "Register a Python callable update_phenotype(cell, phenotype, dt) hook "
+           "for this cell only.")
+        .def("clear_update_phenotype", [](Cell &c) {
+            g_update_phenotype_by_cell.erase(&c);
+            c.functions.update_phenotype = NULL;
+        })
+        .def("set_custom_cell_rule", [](Cell &c, py::function f) {
+            g_custom_cell_rule_by_cell[&c] = f;
+            c.functions.custom_cell_rule = python_custom_cell_rule_trampoline;
+        }, "Register a Python callable custom_cell_rule(cell, phenotype, dt) hook "
+           "for this cell only.")
+        .def("clear_custom_cell_rule", [](Cell &c) {
+            g_custom_cell_rule_by_cell.erase(&c);
+            c.functions.custom_cell_rule = NULL;
+        })
+        .def("set_contact_function", [](Cell &c, py::function f) {
+            g_contact_function_by_cell[&c] = f;
+            c.functions.contact_function = python_contact_function_trampoline;
+        }, "Register a Python callable contact_function(cell, phenotype, other_cell, "
+           "other_phenotype, dt) hook for this cell only.")
+        .def("clear_contact_function", [](Cell &c) {
+            g_contact_function_by_cell.erase(&c);
+            c.functions.contact_function = NULL;
         });
 
     // ---------------------------------------------------------------
@@ -474,12 +661,24 @@ PYBIND11_MODULE(physicell_py, m)
     // globals main.cpp uses, so a Python for-loop calling this repeatedly
     // reproduces the real simulation, just without main.cpp's periodic
     // SVG/MultiCellDS saving.
+    //
+    // py::call_guard<py::gil_scoped_release>() releases the GIL for the
+    // duration of this call -- REQUIRED, not just a performance nicety, if
+    // any Python phenotype hook (set_update_phenotype() etc., see the
+    // trampoline comment above PYBIND11_MODULE) is registered: those hooks
+    // run from OpenMP worker threads inside update_all_cells() and each
+    // acquire the GIL themselves. Without releasing it here first, every
+    // worker thread would block forever waiting for a GIL this (Python)
+    // calling thread never gives up while sitting in this C++ call --
+    // a guaranteed deadlock. Harmless, and mildly beneficial, when no
+    // Python hooks are registered.
     // ---------------------------------------------------------------
     m.def("run_simulation_step", []() {
         microenvironment.simulate_diffusion_decay(diffusion_dt);
         ((Cell_Container *)microenvironment.agent_container)->update_all_cells(PhysiCell_globals.current_time);
         PhysiCell_globals.current_time += diffusion_dt;
-    }, "Advance the simulation by one diffusion_dt: diffusion/decay, then cell "
+    }, py::call_guard<py::gil_scoped_release>(),
+       "Advance the simulation by one diffusion_dt: diffusion/decay, then cell "
        "mechanics/phenotype update, then current_time += diffusion_dt. Call this "
        "from a Python loop to actually step the simulation forward.");
 
@@ -566,13 +765,97 @@ PYBIND11_MODULE(physicell_py, m)
     m.attr("svg_options") = py::cast(&PhysiCell_SVG_options, py::return_value_policy::reference);
 
     m.def("create_cell", [](Cell_Definition &def) -> Cell* {
-        return create_cell(def);
+        Cell *pNew = create_cell(def);
+        // Propagate any Python phenotype hooks registered on the definition
+        // (CellDefinition.set_update_phenotype() etc.) to this new cell's
+        // own side table -- mirrors how create_cell() already structurally
+        // copies cd.functions (the raw trampoline pointers) into the new
+        // Cell. Without this, the trampolines (already correctly installed
+        // via that struct copy) would find nothing keyed by this cell's
+        // address and silently no-op.
+        auto up_it = g_update_phenotype_by_definition.find(&def);
+        if (up_it != g_update_phenotype_by_definition.end())
+            g_update_phenotype_by_cell[pNew] = up_it->second;
+        auto ccr_it = g_custom_cell_rule_by_definition.find(&def);
+        if (ccr_it != g_custom_cell_rule_by_definition.end())
+            g_custom_cell_rule_by_cell[pNew] = ccr_it->second;
+        auto cf_it = g_contact_function_by_definition.find(&def);
+        if (cf_it != g_contact_function_by_definition.end())
+            g_contact_function_by_cell[pNew] = cf_it->second;
+        return pNew;
     }, py::return_value_policy::reference,
        "Create a new cell from a Cell_Definition; ownership stays with PhysiCell");
 
     m.def("delete_cell", [](Cell *c) {
+        // Clear any per-cell Python hook registrations before the address
+        // is freed -- otherwise a later cell allocated at the same address
+        // would silently inherit a stale callback meant for a different,
+        // already-deleted cell.
+        g_update_phenotype_by_cell.erase(c);
+        g_custom_cell_rule_by_cell.erase(c);
+        g_contact_function_by_cell.erase(c);
         delete_cell(c);
     }, "Mark a cell for deletion via PhysiCell's own bookkeeping");
+
+    // ---------------------------------------------------------------
+    // sync_cell_hooks() -- backfill Python phenotype hooks onto daughter
+    // cells created by division.
+    //
+    // Division happens entirely inside PhysiCell's own C++
+    // (Cell::copy_function_pointers(), called from the mechanics update
+    // inside update_all_cells()'s parallel region) -- never through this
+    // module's create_cell() binding. That function does correctly copy
+    // the parent's raw `functions.update_phenotype` pointer (our
+    // trampoline, if the parent had one) into the daughter cell, but this
+    // module's side table mapping a specific Cell* to its Python callback
+    // has no way to know that new address exists, since create_cell()'s
+    // propagation logic (see above) never ran for it. The result without
+    // this: the trampoline fires for the daughter cell (function pointer
+    // is correct) but silently no-ops (side-table lookup misses).
+    //
+    // This scans all_cells() for exactly that mismatch -- trampoline
+    // installed, no matching side-table entry -- and backfills it from the
+    // cell's own Cell_Definition (via cell_definitions_by_type), the same
+    // callback CellDefinition.set_update_phenotype() etc. registered.
+    // Call periodically (e.g. once per run_simulation_step() call) in any
+    // simulation where cells actually divide and you're relying on
+    // per-definition (not per-cell) hook registration.
+    // ---------------------------------------------------------------
+    m.def("sync_cell_hooks", []() {
+        for (Cell *pCell : *all_cells)
+        {
+            auto def_it = cell_definitions_by_type.find(pCell->type);
+            if (def_it == cell_definitions_by_type.end())
+                continue;
+            Cell_Definition *pCD = def_it->second;
+
+            if (pCell->functions.update_phenotype == python_update_phenotype_trampoline &&
+                g_update_phenotype_by_cell.find(pCell) == g_update_phenotype_by_cell.end())
+            {
+                auto cb_it = g_update_phenotype_by_definition.find(pCD);
+                if (cb_it != g_update_phenotype_by_definition.end())
+                    g_update_phenotype_by_cell[pCell] = cb_it->second;
+            }
+            if (pCell->functions.custom_cell_rule == python_custom_cell_rule_trampoline &&
+                g_custom_cell_rule_by_cell.find(pCell) == g_custom_cell_rule_by_cell.end())
+            {
+                auto cb_it = g_custom_cell_rule_by_definition.find(pCD);
+                if (cb_it != g_custom_cell_rule_by_definition.end())
+                    g_custom_cell_rule_by_cell[pCell] = cb_it->second;
+            }
+            if (pCell->functions.contact_function == python_contact_function_trampoline &&
+                g_contact_function_by_cell.find(pCell) == g_contact_function_by_cell.end())
+            {
+                auto cb_it = g_contact_function_by_definition.find(pCD);
+                if (cb_it != g_contact_function_by_definition.end())
+                    g_contact_function_by_cell[pCell] = cb_it->second;
+            }
+        }
+    }, "Backfill Python phenotype hooks (registered via CellDefinition.set_update_phenotype() "
+       "etc.) onto daughter cells created by division since the last call. Division happens "
+       "inside PhysiCell's own C++, not through create_cell(), so it doesn't happen "
+       "automatically -- call this periodically if cells in your simulation divide and you "
+       "rely on per-definition (not per-cell) hook registration.");
 
     m.def("all_cells", []() -> std::vector<Cell*>& {
         return *all_cells;

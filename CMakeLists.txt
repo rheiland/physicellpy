@@ -1,8 +1,29 @@
+# Set before project() so it actually takes effect. Left unset, CMake
+# inherits whatever the active Xcode/CommandLineTools SDK's default is
+# (observed: 16.0 on this machine's SDK, i.e. the current OS at build time)
+# -- needlessly restrictive for a wheel meant to run on a different Mac,
+# possibly on an older macOS. 12.0 (Monterey) covers effectively every
+# Apple Silicon Mac in practical use (arm64 Macs shipped starting with
+# macOS 11). Only applies if not already set (e.g. via
+# -DCMAKE_OSX_DEPLOYMENT_TARGET=... or the MACOSX_DEPLOYMENT_TARGET env var).
+if(APPLE AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
+    set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
+endif()
+
 cmake_minimum_required(VERSION 3.15)
 project(physicell_py LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+# Not just a modernization: PhysiCell_rheiland_dev's modules/PhysiCell_settings.cpp
+# has two create_directory() implementations -- a portable std::filesystem
+# one, gated behind #ifdef __cpp_lib_filesystem (only defined in C++17+),
+# and a POSIX mkdir(path, mode) fallback otherwise. At C++11 that fallback
+# is what actually compiles, and MSVC's mkdir (from <direct.h>) takes a
+# single argument -- no such 2-argument overload exists, so this would fail
+# to compile on Windows. C++17 makes PhysiCell's own already-written
+# cross-platform code path the one that's actually used, instead of patching
+# around it here.
 
 # Path to your PhysiCell checkout (adjust or pass with -DPHYSICELL_ROOT=...).
 # Defaults to the PhysiCell_rheiland_dev fork vendored in this repo rather than
@@ -98,4 +119,22 @@ endif()
 # Build type note: PhysiCell's Makefile normally builds with -O3 and
 # per-platform OpenMP flags (-fopenmp on gcc/clang, /openmp on MSVC).
 # Match that here for consistent numerical behavior vs. the reference build:
-target_compile_options(physicell_core PRIVATE -O3)
+if(MSVC)
+    # -O3 is a GCC/clang flag; MSVC's cl.exe doesn't recognize it (harmless
+    # "unknown option" warning, not a build failure, but does nothing) --
+    # /O2 ("maximize speed") is its closest equivalent. CMake's own default
+    # Release flags already include /O2 for MSVC, so this is mostly making
+    # the intent explicit/portable rather than changing actual behavior.
+    target_compile_options(physicell_core PRIVATE /O2)
+else()
+    target_compile_options(physicell_core PRIVATE -O3)
+endif()
+
+# --- Step 3: install rule, needed for `pip install .` (scikit-build-core) ---
+# physicell_py has no accompanying pure-Python package directory -- the
+# compiled module IS the importable package -- so it installs straight to
+# the wheel root (site-packages), matching pyproject.toml's
+# [tool.scikit-build] wheel.packages = []. A plain `cmake --build .` for
+# local/manual use (no `pip install`) never runs this; it only matters for
+# packaging.
+install(TARGETS physicell_py DESTINATION .)

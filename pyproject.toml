@@ -1,0 +1,41 @@
+[build-system]
+requires = ["scikit-build-core>=0.10", "pybind11"]
+build-backend = "scikit_build_core.build"
+
+[project]
+name = "physicell_py"
+version = "0.1.0"
+description = "pybind11 bindings for PhysiCell"
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = ["numpy"]
+
+[tool.scikit-build]
+# This project builds one compiled extension module (physicell_py) with no
+# accompanying pure-Python package directory -- the module IS the package.
+# CMakeLists.txt's `install(TARGETS physicell_py DESTINATION .)` puts the
+# built .so/.pyd at the wheel root, so `import physicell_py` finds it
+# directly in site-packages.
+wheel.packages = []
+
+# PhysiCell_rheiland_dev/ (the vendored PhysiCell source CMakeLists.txt
+# builds against by default) is currently untracked in git. scikit-build-core's
+# default sdist file list is git-aware and would silently drop it, breaking
+# the build from a source distribution -- force it in explicitly. Also skip
+# the large, build-irrelevant clutter living alongside it (other vendored
+# PhysiCell checkouts, prior build/ output, simulation output).
+sdist.include = ["PhysiCell_rheiland_dev/**"]
+sdist.exclude = [
+    "PhysiCell/", "PhysiCell_cmake/", "PhysiCell_monolayer/", "PhysiCell_monolayer.zip",
+    "build/", "tests/output/", "*.zip",
+]
+
+[tool.cibuildwheel]
+# Python-version/ABI filter only -- deliberately no platform suffix (e.g.
+# "-macosx*"), since which OS/arch this actually builds for is already
+# determined by whichever runner cibuildwheel executes on (see
+# .github/workflows/build-windows-wheels.yml). An earlier version of this
+# restricted to "cp3*-macosx*", which would have silently matched nothing
+# at all on a Windows runner -- every build filtered out, no error, just an
+# empty wheelhouse.
+build = "cp310-* cp311-* cp312-* cp313-*"
