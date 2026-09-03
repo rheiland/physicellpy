@@ -1,6 +1,10 @@
 import physicell_py as pc
 
-pc.initialize("./config/PhysiCell_settings.xml")
+# pc.initialize("./config/PhysiCell_settings.xml")
+pc.initialize("./config/cancer_immune.xml")
+
+print("\n------- original cell types")
+print(pc.cell_type_names())   
 
 print("\n------- original len(pc.cell_type_names()) = ", len(pc.cell_type_names())) 
 
@@ -21,4 +25,6 @@ print("\n------- after find_cell_definition")
 print("\n------- before create_cell(variant):")
 c = pc.create_cell(variant)
 print("\n------- after create_cell(variant):")
-print("\n------- final len(pc.cell_type_names()) = ", len(pc.cell_type_names())) 
+print("\n------- cell types")
+print(pc.cell_type_names())   
+# print("\n------- final len(pc.cell_type_names()) = ", len(pc.cell_type_names())) 
