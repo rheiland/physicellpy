@@ -1,7 +1,8 @@
 import random
 import physicell_py as pc
 
-pc.initialize("./config/PhysiCell_settings.xml")
+# pc.initialize("./config/PhysiCell_settings.xml")
+pc.initialize("./config/cancer_immune.xml")
 
 cancer_def = pc.find_cell_definition("cancer")
 
