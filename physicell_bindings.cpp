@@ -46,6 +46,7 @@
 #include "../core/PhysiCell_utilities.h"      // UniformRandom
 #include "../core/PhysiCell_signal_behavior.h"  // setup_signal_behavior_dictionaries
 #include "../core/PhysiCell_rules.h"            // setup_cell_rules
+#include "../core/PhysiCell_standard_models.h"  // initialize_default_cell_definition, standard_update_cell_velocity
 #include "../modules/PhysiCell_settings.h"   // load_PhysiCell_config_file, PhysiCell_settings
 #include "../modules/PhysiCell_MultiCellDS.h"  // save_PhysiCell_to_MultiCellDS_v2
 #include "../modules/PhysiCell_pathology.h"    // SVG_plot, create_plot_legend, built-in coloring functions
@@ -132,8 +133,24 @@ static std::vector<std::string> (*resolve_cell_coloring_function(const std::stri
 // table, mirroring how it already copies `cd.functions` structurally), and
 // Cell.set_X(...) overrides it for that one cell instance.
 // ---------------------------------------------------------------
-static std::unordered_map<Cell*, py::function> g_update_phenotype_by_cell;
-static std::unordered_map<Cell_Definition*, py::function> g_update_phenotype_by_definition;
+// Heap-allocated and deliberately never deleted (bound to a reference, not
+// a value) -- a plain `static` map here would be destroyed by a static
+// destructor at process exit, and each destroyed py::function would decref
+// its underlying PyObject. Static destructors run in an unspecified order
+// relative to Py_Finalize() tearing down the interpreter; when they run
+// after it, pybind11's own GIL-validity check aborts the process with
+// "pybind11::handle::dec_ref() ... GIL is either not held or invalid" --
+// confirmed directly: this was reproducible on every run once any script
+// used a phenotype hook, and distinct from this project's other,
+// still-unresolved crash-at-exit bug (that one reproduces with no
+// phenotype hooks involved at all; this one didn't, before this fix).
+// Leaking these few pointers is harmless -- the OS reclaims all process
+// memory at exit regardless -- and sidesteps the shutdown-ordering problem
+// entirely rather than trying to win a race against interpreter teardown.
+static std::unordered_map<Cell*, py::function> &g_update_phenotype_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_update_phenotype_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
 
 static void python_update_phenotype_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
 {
@@ -151,8 +168,12 @@ static void python_update_phenotype_trampoline(Cell* pCell, Phenotype& phenotype
     }
 }
 
-static std::unordered_map<Cell*, py::function> g_custom_cell_rule_by_cell;
-static std::unordered_map<Cell_Definition*, py::function> g_custom_cell_rule_by_definition;
+// See the comment above g_update_phenotype_by_cell for why these are
+// heap-allocated references rather than plain static maps.
+static std::unordered_map<Cell*, py::function> &g_custom_cell_rule_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_custom_cell_rule_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
 
 static void python_custom_cell_rule_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
 {
@@ -170,8 +191,12 @@ static void python_custom_cell_rule_trampoline(Cell* pCell, Phenotype& phenotype
     }
 }
 
-static std::unordered_map<Cell*, py::function> g_contact_function_by_cell;
-static std::unordered_map<Cell_Definition*, py::function> g_contact_function_by_definition;
+// See the comment above g_update_phenotype_by_cell for why these are
+// heap-allocated references rather than plain static maps.
+static std::unordered_map<Cell*, py::function> &g_contact_function_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_contact_function_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
 
 static void python_contact_function_trampoline(Cell* pMe, Phenotype& phenoMe, Cell* pOther, Phenotype& phenoOther, double dt)
 {
@@ -565,6 +590,39 @@ PYBIND11_MODULE(physicell_py, m)
         omp_set_num_threads(PhysiCell_settings.omp_num_threads);
 
         initialize_microenvironment();
+
+        // initialize_default_cell_definition() is where cell_defaults.functions
+        // .update_velocity, .volume_update_function, and .cycle_model actually
+        // get assigned their standard implementations (standard_update_cell_velocity
+        // etc., core/PhysiCell_standard_models.cpp) -- Cell_Definition's own
+        // constructor leaves them NULL. Every sample project's create_cell_types()
+        // calls this before initialize_cell_definitions_from_pugixml(), since new
+        // cell definitions parsed from XML copy-construct from cell_defaults and
+        // so inherit whatever it has at that point. Without this call (the state
+        // of this binding until now), update_velocity stayed NULL for every cell
+        // type in every config ever run through this module: the mechanics loop's
+        // "if (pC->functions.update_velocity) { ... }" guard
+        // (core/PhysiCell_cell_container.cpp) silently skipped it every step, so
+        // velocities were never computed from adhesion/repulsion forces OR from
+        // motility, and update_position() (which does run) had nothing but zero
+        // velocity to integrate -- cells never moved, regardless of is_motile,
+        // migration_speed, or chemotaxis settings. Confirmed directly: a motile
+        // macrophage cell (is_motile=True, migration_speed=1.0) held perfectly
+        // still at its initial position over thousands of steps before this fix.
+        //
+        // update_phenotype is explicitly reset to NULL right after, matching
+        // every sample project's own create_cell_types() (which does the same
+        // thing -- see custom_modules/custom.cpp in any sample project):
+        // initialize_default_cell_definition() assigns it the generic O2-based
+        // model (update_cell_and_death_parameters_O2_based), which this project
+        // has never relied on and don't want to newly introduce as a silent
+        // default -- configs here drive phenotype updates through
+        // setup_cell_rules()'s apply_ruleset() instead (see the comment on that
+        // call below), and turning on both at once was never something any
+        // config running through this binding was designed to expect.
+        initialize_default_cell_definition();
+        cell_defaults.functions.update_phenotype = NULL;
+
         initialize_cell_definitions_from_pugixml();
         setup_signal_behavior_dictionaries();
         setup_cell_rules();
@@ -572,10 +630,11 @@ PYBIND11_MODULE(physicell_py, m)
         create_cell_container_for_microenvironment(microenvironment, mechanics_voxel_size);
     }, py::arg("config_path"), py::arg("mechanics_voxel_size") = 30.0,
        "Load a PhysiCell_settings.xml config and run the standard startup "
-       "sequence (microenvironment + cell definitions + signal/behavior "
-       "dictionaries + cell rules + cell container). Call this once before "
-       "create_cell(). Does NOT place any initial cells -- call "
-       "setup_tissue() for the generic case, or place cells yourself.");
+       "sequence (microenvironment + default cell-function assignment + cell "
+       "definitions + signal/behavior dictionaries + cell rules + cell "
+       "container). Call this once before create_cell(). Does NOT place any "
+       "initial cells -- call setup_tissue() for the generic case, or place "
+       "cells yourself.");
 
     m.def("config_folder", []() { return PhysiCell_settings.folder; },
           "Output folder as set by the loaded config's <save><folder> option");
