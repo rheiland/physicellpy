@@ -1,17 +1,34 @@
 import random
 import physicell_py as pc
+from geom_ics_2D import create_hex_annulus, create_random_annulus
 from run_isolated import DONE_MARKER
 
 # pc.initialize("./config/PhysiCell_settings.xml")
 pc.initialize("./config/cancer_immune.xml")
 
+# (venv_3.15_pybind11) (base) M1P~/git/physicellpy/tests$ grep "<cell_def" config/cancer_immune.xml 
+#         <cell_definition name="cancer" ID="0">
+#         <cell_definition name="macrophage" ID="1">
+#         <cell_definition name="M1 macrophage" ID="2">
+#         <cell_definition name="effector T cell" ID="3">
+
 cancer_def = pc.find_cell_definition("cancer")
 
 random.seed(0)
-n_cells = 20
-for _ in range(n_cells):
-    c = pc.create_cell(cancer_def)
-    c.position = [random.uniform(-100, 100), random.uniform(-100, 100), 0.0]
+# n_cells = 20
+# for _ in range(n_cells):
+#     c = pc.create_cell(cancer_def)
+#     c.position = [random.uniform(-100, 100), random.uniform(-100, 100), 0.0]
+
+# hex_annulus_positions(x0, y0, r1, r2, cell_radius, spacing=1.0):
+cells = create_hex_annulus(cancer_def, 0, 0, 0, 200, spacing=1.0, z=0.0, cell_radius=None)
+
+mac_def = pc.find_cell_definition("macrophage")
+# def create_random_annulus(cell_definition, x0, y0, r1, r2, n, z=0.0, rng=None):
+cells = create_random_annulus(mac_def, 0, 0, 250, 300, 100, z=0.0, rng=None)
+
+eff_t_def = pc.find_cell_definition("effector T cell")
+cells = create_random_annulus(eff_t_def, 0, 0, 250, 300, 10, z=0.0, rng=None)
 
 print(f"placed {len(pc.all_cells())} cells")
 print(f"dt = {pc.diffusion_dt()} min, config max_time = {pc.max_time()} min")
