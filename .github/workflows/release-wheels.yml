@@ -1,0 +1,93 @@
+name: Build and attach wheels to a GitHub Release
+
+# Builds wheel-only Release assets -- deliberately no sdist (*.tar.gz) --
+# for all three platforms, and attaches them to a GitHub Release. Point of
+# this: verify a plain `pip install <wheel-url>` works on another machine
+# with no C++ toolchain and no PhysiCell/pybind11 source visible to it at
+# all, just the compiled wheel. Requires the repo to be public -- a private
+# repo's release assets need an authenticated download (see README.md).
+#
+# Manual trigger only; you choose the release tag each run. If a release
+# with that tag doesn't exist yet, softprops/action-gh-release creates it;
+# if it already exists, this appends/updates the wheel assets on it.
+# Nothing in this workflow has actually been run.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create/attach wheels to (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+jobs:
+  build-wheels-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-13]   # arm64, x86_64 -- see build-macos-wheels.yml
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libomp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/cibuildwheel@v2.21
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-macos-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  build-wheels-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/cibuildwheel@v2.21
+        env:
+          CIBW_ARCHS_LINUX: x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-linux
+          path: wheelhouse/*.whl
+
+  build-wheels-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/cibuildwheel@v2.21
+        env:
+          CIBW_PLATFORM: windows
+          CIBW_ARCHS: AMD64
+          CIBW_BEFORE_BUILD: "pip install delvewheel"
+          CIBW_REPAIR_WHEEL_COMMAND: "delvewheel repair -w {dest_dir} {wheel}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheels-windows
+          path: wheelhouse/*.whl
+
+  publish-release:
+    needs: [build-wheels-macos, build-wheels-linux, build-wheels-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # required to create/update a Release and upload assets
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+
+      - name: Attach wheels to release (no sdist)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag }}
+          files: dist/*.whl

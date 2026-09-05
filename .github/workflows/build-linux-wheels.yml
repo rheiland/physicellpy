@@ -1,0 +1,48 @@
+name: Build Linux wheels
+
+# Manual only, matching the other build-*-wheels.yml workflows. Linux is
+# completely untested for this project -- every finding in README.md's
+# "Known issue" investigation log (the intermittent crash, the OpenMP
+# runtime concerns, everything) was only ever tested on macOS. Two specific
+# things worth watching on the first run, not just "does it compile":
+#   - cibuildwheel builds inside manylinux's Docker images by default, which
+#     bundle their own GCC + libgomp (no Homebrew-equivalent install step
+#     needed -- CMakeLists.txt's `if(APPLE)` guard means Linux just falls
+#     through to a plain find_package(OpenMP), which should find that
+#     bundled toolchain automatically).
+#   - This project's whole macOS crash investigation centered on GCC's
+#     libgomp misbehaving specifically when dlopen()'d as a Python
+#     extension module -- a real, confirmed interaction on macOS. Whether
+#     the analogous Linux combination (manylinux's GCC + libgomp, loaded
+#     into Python via dlopen on ELF/glibc rather than Mach-O) has any
+#     similar issue is genuinely unknown; it was never tested here.
+# cibuildwheel repairs Linux wheels with auditwheel automatically by
+# default (bundles libgomp.so into the wheel), same as delocate does for
+# macOS -- no manual repair command needed here either.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-linux-wheels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout physicellpy (includes PhysiCell-development/)
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheels
+        uses: pypa/cibuildwheel@v2.21
+        env:
+          CIBW_BUILD_VERBOSITY: 1
+          CIBW_ARCHS_LINUX: x86_64
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: physicellpy-linux-wheels
+          path: wheelhouse/*.whl
