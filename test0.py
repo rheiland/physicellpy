@@ -1,6 +1,6 @@
-import physicell_py as pc
+import physicellpy as pc
 
-print("Loaded physicell_py OK")
+print("Loaded physicellpy OK")
 print([x for x in dir(pc) if not x.startswith("_")])
 
 cd = pc.CellDefinition()

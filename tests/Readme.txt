@@ -1,3 +1,5 @@
+export PYTHONPATH=~/git/physicellpy/build:$PYTHONPATH
+
 
 (base) M1P~/git/physicellpy/tests$ ipython
 Python 3.12.2 | packaged by conda-forge | (main, Feb 16 2024, 20:54:21) [Clang 16.0.6 ]

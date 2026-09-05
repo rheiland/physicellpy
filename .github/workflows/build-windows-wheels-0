@@ -1,0 +1,57 @@
+name: Build Windows wheels (MSVC)
+
+# Builds physicellpy's pybind11 extension module into Python wheels on
+# Windows, using MSVC -- the only C++ toolchain configured on GitHub's
+# windows-latest runners, so CMake's default generator picks it up with no
+# separate compiler install step. This has NOT been verified to actually
+# compile clean on real MSVC (no Windows machine was available while writing
+# it) -- watch the first run closely for MSVC-specific compile errors beyond
+# the one already fixed (see the CMAKE_CXX_STANDARD 17 comment in
+# CMakeLists.txt).
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-windows-wheels:
+    runs-on: windows-latest
+    steps:
+      # PhysiCell-development/ -- the vendored PhysiCell source
+      # CMakeLists.txt's PHYSICELL_ROOT points at by default -- is committed
+      # directly in this repo's own git history (unlike the personal-fork
+      # checkouts used earlier in this project's life, which lived outside
+      # version control and needed a separate checkout step here). A single
+      # checkout of physicellpy itself is enough to bring it along.
+      - name: Checkout physicellpy (includes PhysiCell-development/)
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Build wheels
+        uses: pypa/cibuildwheel@v2.21
+        env:
+          CIBW_PLATFORM: windows
+          CIBW_ARCHS: AMD64
+          # OpenMP on MSVC is built into the compiler (/openmp, enabled
+          # automatically by CMake's find_package(OpenMP) -- no Homebrew-style
+          # separate runtime install like macOS needs). Its runtime DLL
+          # (vcomp140.dll) ships with the standard VC++ redistributable and is
+          # extremely commonly already present, but bundle it into the wheel
+          # anyway via delvewheel for the same reason macOS wheels bundle
+          # libomp.dylib with delocate: don't assume it's there.
+          CIBW_BEFORE_BUILD: "pip install delvewheel"
+          CIBW_REPAIR_WHEEL_COMMAND: "delvewheel repair -w {dest_dir} {wheel}"
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: physicellpy-windows-wheels
+          path: wheelhouse/*.whl

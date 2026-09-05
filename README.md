@@ -151,6 +151,52 @@ and ran a real simulation against it successfully -- `otool -L` on the
 installed `.so` at that point showed only `@loader_path`-relative and
 system libraries, no remaining Homebrew dependency.
 
+### Publishing to PyPI
+
+Everything needed is in this repo already: `LICENSE` (MIT), full metadata
+in `pyproject.toml` (author, classifiers, project URLs), and four
+`workflow_dispatch`-only GitHub Actions workflows --
+`build-macos-wheels.yml` (arm64 + x86_64, native runners),
+`build-linux-wheels.yml`, `build-windows-wheels.yml`, and
+`publish-pypi.yml` (builds the sdist plus all three platforms' wheels, then
+publishes). None of the wheel-building workflows run automatically on
+push/PR by design -- trigger them by hand from the Actions tab, or with
+`gh workflow run <file>.yml`.
+
+**What's NOT done, and can't be done from here** -- PyPI publishing uses
+[Trusted Publishing](https://docs.pypi.org/trusted-publishers/) (OIDC,
+no API token stored as a repo secret), which requires one-time setup on
+PyPI's own website, tied to your account:
+
+1. Create accounts (if you don't already have them) at
+   [pypi.org](https://pypi.org/account/register/) and separately at
+   [test.pypi.org](https://test.pypi.org/account/register/) -- these are
+   two different sites with two different accounts/logins.
+2. On **both** sites, add a pending trusted publisher for a project named
+   `physicellpy` that doesn't exist yet (PyPI supports registering a
+   trusted publisher before the first upload): PyPI account -> Publishing ->
+   "Add a new pending publisher", with:
+   - Owner: `rheiland`, Repository: `physicellpy`
+   - Workflow filename: `publish-pypi.yml`
+   - Environment name: `pypi` (on pypi.org) / `testpypi` (on test.pypi.org)
+     -- these must match the environment names `publish-pypi.yml`'s
+     `publish` job actually uses.
+3. In this repo's Settings -> Environments, create two environments named
+   exactly `pypi` and `testpypi` (matching step 2). Consider adding a
+   required-reviewer protection rule on `pypi` specifically, so a real
+   release needs a manual approval click even if the workflow triggers
+   automatically from a GitHub Release.
+4. **Test on TestPyPI first**: Actions tab -> "Publish to PyPI" -> Run
+   workflow -> target: `testpypi`. Verify the resulting package actually
+   installs (`pip install -i https://test.pypi.org/simple/ physicellpy`)
+   before ever running with target `pypi` or publishing a real GitHub
+   Release (which always publishes to real PyPI, no target choice).
+
+None of steps 1-4 can be done by an agent -- they require your own PyPI
+login. Nothing in `publish-pypi.yml` has actually been run end-to-end
+either (same caveat as the Windows/Linux wheel workflows -- see their own
+files' comments); the TestPyPI dry run in step 4 is where you'd find out.
+
 ### Known issue: intermittent crash, present regardless of source tree/Python version
 
 *(This project has since moved on to `PhysiCell-development` as the default

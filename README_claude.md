@@ -82,12 +82,12 @@ cmake .. -DPHYSICELL_ROOT=../PhysiCell
 cmake --build . -j
 ```
 
-Produces `physicell_py.<ext>` (`.so` on Linux, `.pyd` on Windows).
+Produces `physicellpy.<ext>` (`.so` on Linux, `.pyd` on Windows).
 
 ## Example usage
 
 ```python
-import physicell_py as pc
+import physicellpy as pc
 
 cell_def = pc.CellDefinition()   # in practice: pulled from a config-populated registry
 c = pc.create_cell(cell_def)

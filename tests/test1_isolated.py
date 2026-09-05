@@ -3,7 +3,7 @@ change is printing DONE_MARKER as the very last statement, after all real
 work and output. That's the one line any script needs to add to work with
 run_isolated.py -- everything else about the script stays the same.
 """
-import physicell_py as pc
+import physicellpy as pc
 from run_isolated import DONE_MARKER
 
 pc.initialize("./config/cancer_immune.xml")

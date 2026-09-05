@@ -3,31 +3,81 @@ requires = ["scikit-build-core>=0.10", "pybind11"]
 build-backend = "scikit_build_core.build"
 
 [project]
-name = "physicell_py"
+name = "physicellpy"
 version = "0.1.0"
-description = "pybind11 bindings for PhysiCell"
+description = "pybind11 bindings for PhysiCell, a physics-based multicellular simulator"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = ["numpy"]
+license = { file = "LICENSE" }
+authors = [
+    { name = "Randy Heiland", email = "randy.heiland@gmail.com" },
+]
+keywords = ["physicell", "biofvm", "agent-based-model", "multicellular", "simulation", "pybind11"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: C++",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Operating System :: MacOS",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+]
+
+[project.urls]
+Homepage = "https://github.com/rheiland/physicellpy"
+Repository = "https://github.com/rheiland/physicellpy"
+Issues = "https://github.com/rheiland/physicellpy/issues"
+"PhysiCell" = "https://github.com/MathCancer/PhysiCell"
 
 [tool.scikit-build]
-# This project builds one compiled extension module (physicell_py) with no
+# This project builds one compiled extension module (physicellpy) with no
 # accompanying pure-Python package directory -- the module IS the package.
-# CMakeLists.txt's `install(TARGETS physicell_py DESTINATION .)` puts the
-# built .so/.pyd at the wheel root, so `import physicell_py` finds it
+# CMakeLists.txt's `install(TARGETS physicellpy DESTINATION .)` puts the
+# built .so/.pyd at the wheel root, so `import physicellpy` finds it
 # directly in site-packages.
 wheel.packages = []
 
-# PhysiCell_rheiland_dev/ (the vendored PhysiCell source CMakeLists.txt
-# builds against by default) is currently untracked in git. scikit-build-core's
-# default sdist file list is git-aware and would silently drop it, breaking
-# the build from a source distribution -- force it in explicitly. Also skip
-# the large, build-irrelevant clutter living alongside it (other vendored
-# PhysiCell checkouts, prior build/ output, simulation output).
-sdist.include = ["PhysiCell_rheiland_dev/**"]
+# PhysiCell-development/ (the vendored PhysiCell source CMakeLists.txt
+# builds against by default) is committed directly in this repo's own git
+# history, so scikit-build-core's default git-aware sdist file list already
+# includes it -- no forced sdist.include needed (an earlier version of this
+# project vendored PhysiCell as an untracked directory instead, which did
+# need one). CMakeLists.txt's file(GLOB ...) calls only ever touch
+# PhysiCell-development's core/, BioFVM/, and modules/ subdirectories --
+# everything else in that tree (sample projects, addons, unit tests, its
+# own build outputs) is upstream PhysiCell content unrelated to building
+# this module, and made the sdist a bloated 36MB before being excluded here.
+# licenses/ and VERSION.txt are kept even though unused by the build itself,
+# since LICENSE references the former.
+#
+# tests/ is excluded wholesale rather than trying to enumerate its clutter
+# (multiple numbered backup scripts, and -- found while checking sdist size
+# here -- several hundred-MB simulation-output directories from ad hoc local
+# runs, e.g. tests/output_py_4core; a first pass only excluding the one
+# directory named tests/output/ left the sdist at 32MB, still dominated by
+# these). A PyPI sdist needs to build and run the package, not carry a dev
+# tree's test-run history -- it's still in git for anyone working on
+# physicellpy itself, just not shipped in the sdist/wheel.
 sdist.exclude = [
-    "PhysiCell/", "PhysiCell_cmake/", "PhysiCell_monolayer/", "PhysiCell_monolayer.zip",
-    "build/", "tests/output/", "*.zip",
+    "build/", "tests/", "*.zip",
+    "PhysiCell-development/addons/", "PhysiCell-development/beta/",
+    "PhysiCell-development/config/", "PhysiCell-development/custom_modules/",
+    "PhysiCell-development/examples/", "PhysiCell-development/matlab/",
+    "PhysiCell-development/output/", "PhysiCell-development/povray/",
+    "PhysiCell-development/protocols/", "PhysiCell-development/sample_projects/",
+    "PhysiCell-development/sample_projects_intracellular/",
+    "PhysiCell-development/tests/", "PhysiCell-development/unit_tests/",
+    "PhysiCell-development/user_projects/",
 ]
 
 [tool.cibuildwheel]

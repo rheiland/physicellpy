@@ -1,0 +1,8 @@
+
+(base) M1P~/git/physicellpy$ cmake .. -DPHYSICELL_ROOT=../PhysiCell_rheiland_dev -DCMAKE_CXX_COMPILER=g++-14 -DPHYSICELL_USE_PHYSICORE_BIOFVM=ON -DCMAKE_BUILD_TYPE=Release -B build
+
+or:
+(base) M1P~/git/physicellpy/build$ cmake .. -DPHYSICELL_ROOT=../PhysiCell_rheiland_dev -DCMAKE_CXX_COMPILER=g++-14
+
+(base) M1P~/git/physicellpy/build$ cmake --build .
+

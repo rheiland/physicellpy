@@ -1,0 +1,123 @@
+name: Publish to PyPI
+
+# Builds the sdist plus wheels for all three platforms, then publishes via
+# PyPI Trusted Publishing (OIDC) -- no API token stored as a secret. This
+# REQUIRES one-time manual setup on PyPI's own website before it can work;
+# see the "Publishing to PyPI" section of README.md. Nothing in this
+# workflow has actually been run -- treat the first attempt as a dry run
+# via workflow_dispatch with target=testpypi before ever using target=pypi
+# or publishing a real GitHub Release.
+#
+# Two ways to trigger:
+#   - Publish a GitHub Release -> always publishes to real PyPI.
+#   - Actions tab -> Run workflow -> choose testpypi or pypi.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Where to publish"
+        required: true
+        type: choice
+        default: testpypi
+        options:
+          - testpypi
+          - pypi
+
+jobs:
+  build-sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build --sdist --outdir dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-sdist
+          path: dist/*.tar.gz
+
+  build-wheels-macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-14, macos-13]   # arm64, x86_64 -- see build-macos-wheels.yml
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install libomp
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/cibuildwheel@v2.21
+        env:
+          MACOSX_DEPLOYMENT_TARGET: "12.0"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos-${{ matrix.os }}
+          path: wheelhouse/*.whl
+
+  build-wheels-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/cibuildwheel@v2.21
+        env:
+          CIBW_ARCHS_LINUX: x86_64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux
+          path: wheelhouse/*.whl
+
+  build-wheels-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: pypa/cibuildwheel@v2.21
+        env:
+          CIBW_PLATFORM: windows
+          CIBW_ARCHS: AMD64
+          CIBW_BEFORE_BUILD: "pip install delvewheel"
+          CIBW_REPAIR_WHEEL_COMMAND: "delvewheel repair -w {dest_dir} {wheel}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-windows
+          path: wheelhouse/*.whl
+
+  publish:
+    needs: [build-sdist, build-wheels-macos, build-wheels-linux, build-wheels-windows]
+    runs-on: ubuntu-latest
+    # Trusted Publishing is configured per GitHub Environment on PyPI's
+    # side -- these environment names must match exactly what you create
+    # in both this repo's Settings -> Environments and on
+    # pypi.org/test.pypi.org's "Publishing" page. See README.md.
+    environment:
+      name: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'testpypi') && 'testpypi' || 'pypi' }}
+    permissions:
+      id-token: write   # required for OIDC trusted publishing -- do not remove
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish to TestPyPI
+        if: github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'testpypi'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+
+      - name: Publish to PyPI
+        if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'pypi')
+        uses: pypa/gh-action-pypi-publish@release/v1

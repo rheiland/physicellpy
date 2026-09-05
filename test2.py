@@ -1,4 +1,4 @@
-import physicell_py as pc
+import physicellpy as pc
 
 cell_def = pc.CellDefinition()   # in practice: pulled from a config-populated registry
 c = pc.create_cell(cell_def)

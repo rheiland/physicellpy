@@ -1,0 +1,1103 @@
+Using config file config/cancer_immune.xml ... 
+Setting up RNG with seed 0
+1
+dc? 1
+User parameters in XML config file: 
+Bool parameters:: 
+
+Int parameters:: 
+number_of_cells: 0 [none]
+
+Double parameters:: 
+
+String parameters:: 
+
+
+which boundaries?
+1 1 1 1 0 0
+
+Microenvironment summary: microenvironment: 
+
+Mesh information: 
+type: uniform Cartesian
+Domain: [-500,500] micron x [-500,500] micron x [-10,10] micron
+   resolution: dx = 20 micron
+   voxels: 2500
+   voxel faces: 0
+   volume: 2e+07 cubic micron
+Densities: (4 total)
+   oxygen:
+     units: dimensionless
+     diffusion coefficient: 100000 micron^2 / min
+     decay rate: 0.1 min^-1
+     diffusion length scale: 1000 micron
+     initial condition: 38 dimensionless
+     boundary condition: 38 dimensionless (enabled: false)
+   drug:
+     units: dimensionless
+     diffusion coefficient: 1600 micron^2 / min
+     decay rate: 0.002 min^-1
+     diffusion length scale: 894.427 micron
+     initial condition: 0 dimensionless
+     boundary condition: 0 dimensionless (enabled: false)
+   debris:
+     units: dimensionless
+     diffusion coefficient: 1 micron^2 / min
+     decay rate: 0 min^-1
+     diffusion length scale: 1e+06 micron
+     initial condition: 0 dimensionless
+     boundary condition: 0 dimensionless (enabled: false)
+   pro-inflammatory factor:
+     units: dimensionless
+     diffusion coefficient: 1000 micron^2 / min
+     decay rate: 0.1 min^-1
+     diffusion length scale: 100 micron
+     initial condition: 0 dimensionless
+     boundary condition: 0 dimensionless (enabled: false)
+
+virtual_wall_at_domain_edge: enabled
+Pre-processing type 0 named cancer
+Pre-processing type 1 named macrophage
+Pre-processing type 2 named M1 macrophage
+Pre-processing type 3 named effector T cell
+Processing cancer ... 
+Note: setting cell definition to 2D based on microenvironment domain settings ... 
+  --------- attachment_elastic_constant = 0.01
+Processing macrophage ... 
+Note: setting cell definition to 2D based on microenvironment domain settings ... 
+copying data ... 
+cancer to macrophage
+  --------- attachment_elastic_constant = 0.01
+Cells of type macrophage use standard chemotaxis: 
+	 d_bias (before normalization) = 1 * grad(debris)
+Processing M1 macrophage ... 
+Note: setting cell definition to 2D based on microenvironment domain settings ... 
+copying data ... 
+cancer to M1 macrophage
+  --------- attachment_elastic_constant = 0.01
+Cells of type M1 macrophage use standard chemotaxis: 
+	 d_bias (before normalization) = 1 * grad(debris)
+Processing effector T cell ... 
+Note: setting cell definition to 2D based on microenvironment domain settings ... 
+copying data ... 
+cancer to effector T cell
+  --------- attachment_elastic_constant = 0.01
+Cells of type effector T cell use standard chemotaxis: 
+	 d_bias (before normalization) = 1 * grad(pro-inflammatory factor)
+Signals: 
+=======
+0 : oxygen
+1 : drug
+2 : debris
+3 : pro-inflammatory factor
+4 : intracellular oxygen
+5 : intracellular drug
+6 : intracellular debris
+7 : intracellular pro-inflammatory factor
+8 : oxygen gradient
+9 : drug gradient
+10 : debris gradient
+11 : pro-inflammatory factor gradient
+12 : pressure
+13 : volume
+14 : contact with cancer
+15 : contact with macrophage
+16 : contact with M1 macrophage
+17 : contact with effector T cell
+18 : contact with live cell
+19 : contact with dead cell
+20 : contact with apoptotic cell
+21 : contact with necrotic cell
+22 : contact with other dead cell
+23 : contact with basement membrane
+24 : damage
+25 : damage delivered
+26 : attacking
+27 : dead
+28 : total attack time
+29 : time
+30 : custom:sample
+31 : apoptotic
+32 : necrotic
+
+
+Behaviors: 
+=========
+0 : oxygen secretion
+1 : drug secretion
+2 : debris secretion
+3 : pro-inflammatory factor secretion
+4 : oxygen secretion target
+5 : drug secretion target
+6 : debris secretion target
+7 : pro-inflammatory factor secretion target
+8 : oxygen uptake
+9 : drug uptake
+10 : debris uptake
+11 : pro-inflammatory factor uptake
+12 : oxygen export
+13 : drug export
+14 : debris export
+15 : pro-inflammatory factor export
+16 : cycle entry
+17 : exit from cycle phase 1
+18 : exit from cycle phase 2
+19 : exit from cycle phase 3
+20 : exit from cycle phase 4
+21 : exit from cycle phase 5
+22 : apoptosis
+23 : necrosis
+24 : migration speed
+25 : migration bias
+26 : migration persistence time
+27 : chemotactic response to oxygen
+28 : chemotactic response to drug
+29 : chemotactic response to debris
+30 : chemotactic response to pro-inflammatory factor
+31 : cell-cell adhesion
+32 : cell-cell adhesion elastic constant
+33 : adhesive affinity to cancer
+34 : adhesive affinity to macrophage
+35 : adhesive affinity to M1 macrophage
+36 : adhesive affinity to effector T cell
+37 : relative maximum adhesion distance
+38 : cell-cell repulsion
+39 : cell-BM adhesion
+40 : cell-BM repulsion
+41 : phagocytose apoptotic cell
+42 : phagocytose necrotic cell
+43 : phagocytose other dead cell
+44 : phagocytose cancer
+45 : phagocytose macrophage
+46 : phagocytose M1 macrophage
+47 : phagocytose effector T cell
+48 : attack cancer
+49 : attack macrophage
+50 : attack M1 macrophage
+51 : attack effector T cell
+52 : fuse to cancer
+53 : fuse to macrophage
+54 : fuse to M1 macrophage
+55 : fuse to effector T cell
+56 : transition to cancer
+57 : transition to macrophage
+58 : transition to M1 macrophage
+59 : transition to effector T cell
+60 : asymmetric division to cancer
+61 : asymmetric division to macrophage
+62 : asymmetric division to M1 macrophage
+63 : asymmetric division to effector T cell
+64 : custom:sample
+65 : is_movable
+66 : immunogenicity to cancer
+67 : immunogenicity to macrophage
+68 : immunogenicity to M1 macrophage
+69 : immunogenicity to effector T cell
+70 : cell attachment rate
+71 : cell detachment rate
+72 : maximum number of cell attachments
+73 : attack damage rate
+74 : attack duration
+75 : damage rate
+76 : damage repair rate
+
+
+ruleset
+	Processing ruleset in ./config/cell_rules.csv ... 
+	Format: CSV (current version 3)
+Processing rules in file ./config/cell_rules.csv ... 
+Adding rule for cancer cells:
+	pressure decreases cycle entry towards 0 with a Hill response, with half-max 1 and Hill power 4.
+Adding rule for cancer cells:
+	oxygen increases cycle entry towards 0.00093 with a Hill response, with half-max 21.5 and Hill power 4.
+Adding rule for cancer cells:
+	oxygen decreases necrosis towards 0 with a Hill response, with half-max 3.75 and Hill power 8.
+Adding rule for cancer cells:
+	drug increases apoptosis towards 5e-3 with a Hill response, with half-max 0.5 and Hill power 4.
+Adding rule for cancer cells:
+	dead increases debris secretion towards 1 with a Hill response, with half-max 0.5 and Hill power 10. Rule applies to dead cells.
+Adding rule for macrophage cells:
+	contact with dead cell increases transform to M1 macrophage towards 0.1 with a Hill response, with half-max 0.5 and Hill power 10.
+Adding rule for cancer cells:
+	damage increases apoptosis towards 0.023 with a Hill response, with half-max 45 and Hill power 10.
+Done!
+
+Copying ./config/cell_rules.csv to output folder.
+Copy command: cp ./config/cell_rules.csv output/cell_rules.csv
+Behavioral rules for cell type cancer:
+===================================================
+pressure decreases cycle entry
+oxygen increases cycle entry
+oxygen decreases necrosis
+drug increases apoptosis
+damage increases apoptosis
+dead increases debris secretion
+
+Behavioral rules for cell type macrophage:
+===================================================
+contact with dead cell increases transform to M1 macrophage
+
+Behavioral rules for cell type M1 macrophage:
+===================================================
+
+Behavioral rules for cell type effector T cell:
+===================================================
+
+Exporting rules to file output/cell_rules_parsed.csv (v3 format) ... 
+Done!
+
+0 :: type:0 name: cancer
+	 cycle model: Live (code=5)
+		Phase 0: Live
+		Cycle transitions: 
+		-----------------
+		Live --> Live w mean duration inf min
+	 death models: 
+		0 : Apoptosis (code=100) with rate 5.31667e-05 1/min
+		death phase transitions: 
+		------------------------
+		Apoptotic --> Debris w mean duration 516 min
+		1 : Necrosis (code=101) with rate 0.003 1/min
+		death phase transitions: 
+		------------------------
+		Necrotic (swelling) --> Necrotic (lysed) w mean duration 1e-16 min
+		Necrotic (lysed) --> Debris w mean duration 86400 min
+	 key functions: 
+		 migration bias rule: false
+		 custom rule: true
+		 phenotype rule: true
+		 volume update function: true
+		 mechanics function: true
+		 contact function: true
+		 cell division function: false
+	motility (enabled: false in 2D)
+		speed: 1 micron/min
+		bias: 0.5 
+		persistence time: 1 min
+		chemotaxis (enabled: false)
+			along 1 * grad(oxygen) 
+	mechanics:
+		cell_cell_adhesion_strength: 0.4
+		cell_cell_repulsion_strength: 10
+		rel max adhesion dist: 1.25
+		cell_BM_adhesion_strength: 4
+		cell_BM_repulsion_strength: 100
+		attachment_elastic_constant: 0.01
+		attachment_rate: 0
+		detachment_rate: 0
+	custom data: 
+		sample: 1 dimensionless
+	custom vector data: 
+			NOTE: custom vector data will eventually be merged with custom data
+1 :: type:1 name: macrophage
+	 cycle model: Live (code=5)
+		Phase 0: Live
+		Cycle transitions: 
+		-----------------
+		Live --> Live w mean duration inf min
+	 death models: 
+		0 : Apoptosis (code=100) with rate 0 1/min
+		death phase transitions: 
+		------------------------
+		Apoptotic --> Debris w mean duration 516 min
+		1 : Necrosis (code=101) with rate 0 1/min
+		death phase transitions: 
+		------------------------
+		Necrotic (swelling) --> Necrotic (lysed) w mean duration 1e-16 min
+		Necrotic (lysed) --> Debris w mean duration 86400 min
+	 key functions: 
+		 migration bias rule: true
+		 custom rule: false
+		 phenotype rule: false
+		 volume update function: true
+		 mechanics function: true
+		 contact function: false
+		 cell division function: false
+	motility (enabled: true in 2D)
+		speed: 1 micron/min
+		bias: 0.5 
+		persistence time: 5 min
+		chemotaxis (enabled: true)
+			along 1 * grad(debris) 
+	mechanics:
+		cell_cell_adhesion_strength: 0
+		cell_cell_repulsion_strength: 10
+		rel max adhesion dist: 1.5
+		cell_BM_adhesion_strength: 4
+		cell_BM_repulsion_strength: 100
+		attachment_elastic_constant: 0.01
+		attachment_rate: 0
+		detachment_rate: 0
+	custom data: 
+		sample: 1 dimensionless
+	custom vector data: 
+			NOTE: custom vector data will eventually be merged with custom data
+2 :: type:2 name: M1 macrophage
+	 cycle model: Live (code=5)
+		Phase 0: Live
+		Cycle transitions: 
+		-----------------
+		Live --> Live w mean duration inf min
+	 death models: 
+		0 : Apoptosis (code=100) with rate 0 1/min
+		death phase transitions: 
+		------------------------
+		Apoptotic --> Debris w mean duration 516 min
+		1 : Necrosis (code=101) with rate 0 1/min
+		death phase transitions: 
+		------------------------
+		Necrotic (swelling) --> Necrotic (lysed) w mean duration 1e-16 min
+		Necrotic (lysed) --> Debris w mean duration 86400 min
+	 key functions: 
+		 migration bias rule: true
+		 custom rule: false
+		 phenotype rule: false
+		 volume update function: true
+		 mechanics function: true
+		 contact function: false
+		 cell division function: false
+	motility (enabled: true in 2D)
+		speed: 1 micron/min
+		bias: 0.5 
+		persistence time: 5 min
+		chemotaxis (enabled: true)
+			along 1 * grad(debris) 
+	mechanics:
+		cell_cell_adhesion_strength: 0
+		cell_cell_repulsion_strength: 10
+		rel max adhesion dist: 1.5
+		cell_BM_adhesion_strength: 4
+		cell_BM_repulsion_strength: 100
+		attachment_elastic_constant: 0.01
+		attachment_rate: 0
+		detachment_rate: 0
+	custom data: 
+		sample: 1 dimensionless
+	custom vector data: 
+			NOTE: custom vector data will eventually be merged with custom data
+3 :: type:3 name: effector T cell
+	 cycle model: Live (code=5)
+		Phase 0: Live
+		Cycle transitions: 
+		-----------------
+		Live --> Live w mean duration inf min
+	 death models: 
+		0 : Apoptosis (code=100) with rate 0 1/min
+		death phase transitions: 
+		------------------------
+		Apoptotic --> Debris w mean duration 516 min
+		1 : Necrosis (code=101) with rate 0 1/min
+		death phase transitions: 
+		------------------------
+		Necrotic (swelling) --> Necrotic (lysed) w mean duration 1e-16 min
+		Necrotic (lysed) --> Debris w mean duration 86400 min
+	 key functions: 
+		 migration bias rule: true
+		 custom rule: false
+		 phenotype rule: false
+		 volume update function: true
+		 mechanics function: true
+		 contact function: false
+		 cell division function: false
+	motility (enabled: true in 2D)
+		speed: 1 micron/min
+		bias: 0.5 
+		persistence time: 5 min
+		chemotaxis (enabled: true)
+			along 1 * grad(pro-inflammatory factor) 
+	mechanics:
+		cell_cell_adhesion_strength: 0
+		cell_cell_repulsion_strength: 10
+		rel max adhesion dist: 1.5
+		cell_BM_adhesion_strength: 4
+		cell_BM_repulsion_strength: 100
+		attachment_elastic_constant: 0.01
+		attachment_rate: 0
+		detachment_rate: 0
+	custom data: 
+		sample: 1 dimensionless
+	custom vector data: 
+			NOTE: custom vector data will eventually be merged with custom data
+Placing cells of type cancer ... 
+Placing cells of type macrophage ... 
+Placing cells of type M1 macrophage ... 
+Placing cells of type effector T cell ... 
+
+Loading cells from CSV file ./config/cells.csv ... 
+Loading cells from detailed (v2) CSV file ./config/cells.csv ... 
+Creating cancer (type=0) at -65.3966 -185.429 0 
+Creating cancer (type=0) at -48.5712 -185.429 0 
+Creating cancer (type=0) at -31.7458 -185.429 0 
+Creating cancer (type=0) at -14.9204 -185.429 0 
+Creating cancer (type=0) at 1.90505 -185.429 0 
+Creating cancer (type=0) at 18.7305 -185.429 0 
+Creating cancer (type=0) at 35.5559 -185.429 0 
+Creating cancer (type=0) at 52.3813 -185.429 0 
+Creating cancer (type=0) at 69.2067 -185.429 0 
+Creating cancer (type=0) at -90.6348 -170.858 0 
+Creating cancer (type=0) at -73.8093 -170.858 0 
+Creating cancer (type=0) at -56.9839 -170.858 0 
+Creating cancer (type=0) at -40.1585 -170.858 0 
+Creating cancer (type=0) at -23.3331 -170.858 0 
+Creating cancer (type=0) at -6.50766 -170.858 0 
+Creating cancer (type=0) at 10.3178 -170.858 0 
+Creating cancer (type=0) at 27.1432 -170.858 0 
+Creating cancer (type=0) at 43.9686 -170.858 0 
+Creating cancer (type=0) at 60.794 -170.858 0 
+Creating cancer (type=0) at 77.6194 -170.858 0 
+Creating cancer (type=0) at 94.4449 -170.858 0 
+Creating cancer (type=0) at -115.873 -156.286 0 
+Creating cancer (type=0) at -99.0475 -156.286 0 
+Creating cancer (type=0) at -82.2221 -156.286 0 
+Creating cancer (type=0) at -65.3966 -156.286 0 
+Creating cancer (type=0) at -48.5712 -156.286 0 
+Creating cancer (type=0) at -31.7458 -156.286 0 
+Creating cancer (type=0) at -14.9204 -156.286 0 
+Creating cancer (type=0) at 1.90505 -156.286 0 
+Creating cancer (type=0) at 18.7305 -156.286 0 
+Creating cancer (type=0) at 35.5559 -156.286 0 
+Creating cancer (type=0) at 52.3813 -156.286 0 
+Creating cancer (type=0) at 69.2067 -156.286 0 
+Creating cancer (type=0) at 86.0322 -156.286 0 
+Creating cancer (type=0) at 102.858 -156.286 0 
+Creating cancer (type=0) at 119.683 -156.286 0 
+Creating cancer (type=0) at -141.111 -141.715 0 
+Creating cancer (type=0) at -124.286 -141.715 0 
+Creating cancer (type=0) at -107.46 -141.715 0 
+Creating cancer (type=0) at -90.6348 -141.715 0 
+Creating cancer (type=0) at -73.8093 -141.715 0 
+Creating cancer (type=0) at -56.9839 -141.715 0 
+Creating cancer (type=0) at -40.1585 -141.715 0 
+Creating cancer (type=0) at -23.3331 -141.715 0 
+Creating cancer (type=0) at -6.50766 -141.715 0 
+Creating cancer (type=0) at 10.3178 -141.715 0 
+Creating cancer (type=0) at 27.1432 -141.715 0 
+Creating cancer (type=0) at 43.9686 -141.715 0 
+Creating cancer (type=0) at 60.794 -141.715 0 
+Creating cancer (type=0) at 77.6194 -141.715 0 
+Creating cancer (type=0) at 94.4449 -141.715 0 
+Creating cancer (type=0) at 111.27 -141.715 0 
+Creating cancer (type=0) at 128.096 -141.715 0 
+Creating cancer (type=0) at -149.524 -127.144 0 
+Creating cancer (type=0) at -132.698 -127.144 0 
+Creating cancer (type=0) at -115.873 -127.144 0 
+Creating cancer (type=0) at -99.0475 -127.144 0 
+Creating cancer (type=0) at -82.2221 -127.144 0 
+Creating cancer (type=0) at -65.3966 -127.144 0 
+Creating cancer (type=0) at -48.5712 -127.144 0 
+Creating cancer (type=0) at -31.7458 -127.144 0 
+Creating cancer (type=0) at -14.9204 -127.144 0 
+Creating cancer (type=0) at 1.90505 -127.144 0 
+Creating cancer (type=0) at 18.7305 -127.144 0 
+Creating cancer (type=0) at 35.5559 -127.144 0 
+Creating cancer (type=0) at 52.3813 -127.144 0 
+Creating cancer (type=0) at 69.2067 -127.144 0 
+Creating cancer (type=0) at 86.0322 -127.144 0 
+Creating cancer (type=0) at 102.858 -127.144 0 
+Creating cancer (type=0) at 119.683 -127.144 0 
+Creating cancer (type=0) at 136.508 -127.144 0 
+Creating cancer (type=0) at 153.334 -127.144 0 
+Creating cancer (type=0) at -157.936 -112.573 0 
+Creating cancer (type=0) at -141.111 -112.573 0 
+Creating cancer (type=0) at -124.286 -112.573 0 
+Creating cancer (type=0) at -107.46 -112.573 0 
+Creating cancer (type=0) at -90.6348 -112.573 0 
+Creating cancer (type=0) at -73.8093 -112.573 0 
+Creating cancer (type=0) at -56.9839 -112.573 0 
+Creating cancer (type=0) at -40.1585 -112.573 0 
+Creating cancer (type=0) at -23.3331 -112.573 0 
+Creating cancer (type=0) at -6.50766 -112.573 0 
+Creating cancer (type=0) at 10.3178 -112.573 0 
+Creating cancer (type=0) at 27.1432 -112.573 0 
+Creating cancer (type=0) at 43.9686 -112.573 0 
+Creating cancer (type=0) at 60.794 -112.573 0 
+Creating cancer (type=0) at 77.6194 -112.573 0 
+Creating cancer (type=0) at 94.4449 -112.573 0 
+Creating cancer (type=0) at 111.27 -112.573 0 
+Creating cancer (type=0) at 128.096 -112.573 0 
+Creating cancer (type=0) at 144.921 -112.573 0 
+Creating cancer (type=0) at 161.747 -112.573 0 
+Creating cancer (type=0) at -166.349 -98.0013 0 
+Creating cancer (type=0) at -149.524 -98.0013 0 
+Creating cancer (type=0) at -132.698 -98.0013 0 
+Creating cancer (type=0) at -115.873 -98.0013 0 
+Creating cancer (type=0) at -99.0475 -98.0013 0 
+Creating cancer (type=0) at -82.2221 -98.0013 0 
+Creating cancer (type=0) at -65.3966 -98.0013 0 
+Creating cancer (type=0) at -48.5712 -98.0013 0 
+Creating cancer (type=0) at -31.7458 -98.0013 0 
+Creating cancer (type=0) at -14.9204 -98.0013 0 
+Creating cancer (type=0) at 1.90505 -98.0013 0 
+Creating cancer (type=0) at 18.7305 -98.0013 0 
+Creating cancer (type=0) at 35.5559 -98.0013 0 
+Creating cancer (type=0) at 52.3813 -98.0013 0 
+Creating cancer (type=0) at 69.2067 -98.0013 0 
+Creating cancer (type=0) at 86.0322 -98.0013 0 
+Creating cancer (type=0) at 102.858 -98.0013 0 
+Creating cancer (type=0) at 119.683 -98.0013 0 
+Creating cancer (type=0) at 136.508 -98.0013 0 
+Creating cancer (type=0) at 153.334 -98.0013 0 
+Creating cancer (type=0) at 170.159 -98.0013 0 
+Creating cancer (type=0) at -174.762 -83.4301 0 
+Creating cancer (type=0) at -157.936 -83.4301 0 
+Creating cancer (type=0) at -141.111 -83.4301 0 
+Creating cancer (type=0) at -124.286 -83.4301 0 
+Creating cancer (type=0) at -107.46 -83.4301 0 
+Creating cancer (type=0) at -90.6348 -83.4301 0 
+Creating cancer (type=0) at -73.8093 -83.4301 0 
+Creating cancer (type=0) at -56.9839 -83.4301 0 
+Creating cancer (type=0) at -40.1585 -83.4301 0 
+Creating cancer (type=0) at -23.3331 -83.4301 0 
+Creating cancer (type=0) at -6.50766 -83.4301 0 
+Creating cancer (type=0) at 10.3178 -83.4301 0 
+Creating cancer (type=0) at 27.1432 -83.4301 0 
+Creating cancer (type=0) at 43.9686 -83.4301 0 
+Creating cancer (type=0) at 60.794 -83.4301 0 
+Creating cancer (type=0) at 77.6194 -83.4301 0 
+Creating cancer (type=0) at 94.4449 -83.4301 0 
+Creating cancer (type=0) at 111.27 -83.4301 0 
+Creating cancer (type=0) at 128.096 -83.4301 0 
+Creating cancer (type=0) at 144.921 -83.4301 0 
+Creating cancer (type=0) at 161.747 -83.4301 0 
+Creating cancer (type=0) at 178.572 -83.4301 0 
+Creating cancer (type=0) at -183.175 -68.8588 0 
+Creating cancer (type=0) at -166.349 -68.8588 0 
+Creating cancer (type=0) at -149.524 -68.8588 0 
+Creating cancer (type=0) at -132.698 -68.8588 0 
+Creating cancer (type=0) at -115.873 -68.8588 0 
+Creating cancer (type=0) at -99.0475 -68.8588 0 
+Creating cancer (type=0) at -82.2221 -68.8588 0 
+Creating cancer (type=0) at -65.3966 -68.8588 0 
+Creating cancer (type=0) at -48.5712 -68.8588 0 
+Creating cancer (type=0) at -31.7458 -68.8588 0 
+Creating cancer (type=0) at -14.9204 -68.8588 0 
+Creating cancer (type=0) at 1.90505 -68.8588 0 
+Creating cancer (type=0) at 18.7305 -68.8588 0 
+Creating cancer (type=0) at 35.5559 -68.8588 0 
+Creating cancer (type=0) at 52.3813 -68.8588 0 
+Creating cancer (type=0) at 69.2067 -68.8588 0 
+Creating cancer (type=0) at 86.0322 -68.8588 0 
+Creating cancer (type=0) at 102.858 -68.8588 0 
+Creating cancer (type=0) at 119.683 -68.8588 0 
+Creating cancer (type=0) at 136.508 -68.8588 0 
+Creating cancer (type=0) at 153.334 -68.8588 0 
+Creating cancer (type=0) at 170.159 -68.8588 0 
+Creating cancer (type=0) at 186.985 -68.8588 0 
+Creating cancer (type=0) at -191.587 -54.2876 0 
+Creating cancer (type=0) at -174.762 -54.2876 0 
+Creating cancer (type=0) at -157.936 -54.2876 0 
+Creating cancer (type=0) at -141.111 -54.2876 0 
+Creating cancer (type=0) at -124.286 -54.2876 0 
+Creating cancer (type=0) at -107.46 -54.2876 0 
+Creating cancer (type=0) at -90.6348 -54.2876 0 
+Creating cancer (type=0) at -73.8093 -54.2876 0 
+Creating cancer (type=0) at -56.9839 -54.2876 0 
+Creating cancer (type=0) at -40.1585 -54.2876 0 
+Creating cancer (type=0) at -23.3331 -54.2876 0 
+Creating cancer (type=0) at -6.50766 -54.2876 0 
+Creating cancer (type=0) at 10.3178 -54.2876 0 
+Creating cancer (type=0) at 27.1432 -54.2876 0 
+Creating cancer (type=0) at 43.9686 -54.2876 0 
+Creating cancer (type=0) at 60.794 -54.2876 0 
+Creating cancer (type=0) at 77.6194 -54.2876 0 
+Creating cancer (type=0) at 94.4449 -54.2876 0 
+Creating cancer (type=0) at 111.27 -54.2876 0 
+Creating cancer (type=0) at 128.096 -54.2876 0 
+Creating cancer (type=0) at 144.921 -54.2876 0 
+Creating cancer (type=0) at 161.747 -54.2876 0 
+Creating cancer (type=0) at 178.572 -54.2876 0 
+Creating cancer (type=0) at -183.175 -39.7163 0 
+Creating cancer (type=0) at -166.349 -39.7163 0 
+Creating cancer (type=0) at -149.524 -39.7163 0 
+Creating cancer (type=0) at -132.698 -39.7163 0 
+Creating cancer (type=0) at -115.873 -39.7163 0 
+Creating cancer (type=0) at -99.0475 -39.7163 0 
+Creating cancer (type=0) at -82.2221 -39.7163 0 
+Creating cancer (type=0) at -65.3966 -39.7163 0 
+Creating cancer (type=0) at -48.5712 -39.7163 0 
+Creating cancer (type=0) at -31.7458 -39.7163 0 
+Creating cancer (type=0) at -14.9204 -39.7163 0 
+Creating cancer (type=0) at 1.90505 -39.7163 0 
+Creating cancer (type=0) at 18.7305 -39.7163 0 
+Creating cancer (type=0) at 35.5559 -39.7163 0 
+Creating cancer (type=0) at 52.3813 -39.7163 0 
+Creating cancer (type=0) at 69.2067 -39.7163 0 
+Creating cancer (type=0) at 86.0322 -39.7163 0 
+Creating cancer (type=0) at 102.858 -39.7163 0 
+Creating cancer (type=0) at 119.683 -39.7163 0 
+Creating cancer (type=0) at 136.508 -39.7163 0 
+Creating cancer (type=0) at 153.334 -39.7163 0 
+Creating cancer (type=0) at 170.159 -39.7163 0 
+Creating cancer (type=0) at 186.985 -39.7163 0 
+Creating cancer (type=0) at -191.587 -25.1451 0 
+Creating cancer (type=0) at -174.762 -25.1451 0 
+Creating cancer (type=0) at -157.936 -25.1451 0 
+Creating cancer (type=0) at -141.111 -25.1451 0 
+Creating cancer (type=0) at -124.286 -25.1451 0 
+Creating cancer (type=0) at -107.46 -25.1451 0 
+Creating cancer (type=0) at -90.6348 -25.1451 0 
+Creating cancer (type=0) at -73.8093 -25.1451 0 
+Creating cancer (type=0) at -56.9839 -25.1451 0 
+Creating cancer (type=0) at -40.1585 -25.1451 0 
+Creating cancer (type=0) at -23.3331 -25.1451 0 
+Creating cancer (type=0) at -6.50766 -25.1451 0 
+Creating cancer (type=0) at 10.3178 -25.1451 0 
+Creating cancer (type=0) at 27.1432 -25.1451 0 
+Creating cancer (type=0) at 43.9686 -25.1451 0 
+Creating cancer (type=0) at 60.794 -25.1451 0 
+Creating cancer (type=0) at 77.6194 -25.1451 0 
+Creating cancer (type=0) at 94.4449 -25.1451 0 
+Creating cancer (type=0) at 111.27 -25.1451 0 
+Creating cancer (type=0) at 128.096 -25.1451 0 
+Creating cancer (type=0) at 144.921 -25.1451 0 
+Creating cancer (type=0) at 161.747 -25.1451 0 
+Creating cancer (type=0) at 178.572 -25.1451 0 
+Creating cancer (type=0) at 195.397 -25.1451 0 
+Creating cancer (type=0) at -183.175 -10.5739 0 
+Creating cancer (type=0) at -166.349 -10.5739 0 
+Creating cancer (type=0) at -149.524 -10.5739 0 
+Creating cancer (type=0) at -132.698 -10.5739 0 
+Creating cancer (type=0) at -115.873 -10.5739 0 
+Creating cancer (type=0) at -99.0475 -10.5739 0 
+Creating cancer (type=0) at -82.2221 -10.5739 0 
+Creating cancer (type=0) at -65.3966 -10.5739 0 
+Creating cancer (type=0) at -48.5712 -10.5739 0 
+Creating cancer (type=0) at -31.7458 -10.5739 0 
+Creating cancer (type=0) at -14.9204 -10.5739 0 
+Creating cancer (type=0) at 1.90505 -10.5739 0 
+Creating cancer (type=0) at 18.7305 -10.5739 0 
+Creating cancer (type=0) at 35.5559 -10.5739 0 
+Creating cancer (type=0) at 52.3813 -10.5739 0 
+Creating cancer (type=0) at 69.2067 -10.5739 0 
+Creating cancer (type=0) at 86.0322 -10.5739 0 
+Creating cancer (type=0) at 102.858 -10.5739 0 
+Creating cancer (type=0) at 119.683 -10.5739 0 
+Creating cancer (type=0) at 136.508 -10.5739 0 
+Creating cancer (type=0) at 153.334 -10.5739 0 
+Creating cancer (type=0) at 170.159 -10.5739 0 
+Creating cancer (type=0) at 186.985 -10.5739 0 
+Creating cancer (type=0) at -191.587 3.99739 0 
+Creating cancer (type=0) at -174.762 3.99739 0 
+Creating cancer (type=0) at -157.936 3.99739 0 
+Creating cancer (type=0) at -141.111 3.99739 0 
+Creating cancer (type=0) at -124.286 3.99739 0 
+Creating cancer (type=0) at -107.46 3.99739 0 
+Creating cancer (type=0) at -90.6348 3.99739 0 
+Creating cancer (type=0) at -73.8093 3.99739 0 
+Creating cancer (type=0) at -56.9839 3.99739 0 
+Creating cancer (type=0) at -40.1585 3.99739 0 
+Creating cancer (type=0) at -23.3331 3.99739 0 
+Creating cancer (type=0) at -6.50766 3.99739 0 
+Creating cancer (type=0) at 10.3178 3.99739 0 
+Creating cancer (type=0) at 27.1432 3.99739 0 
+Creating cancer (type=0) at 43.9686 3.99739 0 
+Creating cancer (type=0) at 60.794 3.99739 0 
+Creating cancer (type=0) at 77.6194 3.99739 0 
+Creating cancer (type=0) at 94.4449 3.99739 0 
+Creating cancer (type=0) at 111.27 3.99739 0 
+Creating cancer (type=0) at 128.096 3.99739 0 
+Creating cancer (type=0) at 144.921 3.99739 0 
+Creating cancer (type=0) at 161.747 3.99739 0 
+Creating cancer (type=0) at 178.572 3.99739 0 
+Creating cancer (type=0) at 195.397 3.99739 0 
+Creating cancer (type=0) at -183.175 18.5686 0 
+Creating cancer (type=0) at -166.349 18.5686 0 
+Creating cancer (type=0) at -149.524 18.5686 0 
+Creating cancer (type=0) at -132.698 18.5686 0 
+Creating cancer (type=0) at -115.873 18.5686 0 
+Creating cancer (type=0) at -99.0475 18.5686 0 
+Creating cancer (type=0) at -82.2221 18.5686 0 
+Creating cancer (type=0) at -65.3966 18.5686 0 
+Creating cancer (type=0) at -48.5712 18.5686 0 
+Creating cancer (type=0) at -31.7458 18.5686 0 
+Creating cancer (type=0) at -14.9204 18.5686 0 
+Creating cancer (type=0) at 1.90505 18.5686 0 
+Creating cancer (type=0) at 18.7305 18.5686 0 
+Creating cancer (type=0) at 35.5559 18.5686 0 
+Creating cancer (type=0) at 52.3813 18.5686 0 
+Creating cancer (type=0) at 69.2067 18.5686 0 
+Creating cancer (type=0) at 86.0322 18.5686 0 
+Creating cancer (type=0) at 102.858 18.5686 0 
+Creating cancer (type=0) at 119.683 18.5686 0 
+Creating cancer (type=0) at 136.508 18.5686 0 
+Creating cancer (type=0) at 153.334 18.5686 0 
+Creating cancer (type=0) at 170.159 18.5686 0 
+Creating cancer (type=0) at 186.985 18.5686 0 
+Creating cancer (type=0) at -191.587 33.1399 0 
+Creating cancer (type=0) at -174.762 33.1399 0 
+Creating cancer (type=0) at -157.936 33.1399 0 
+Creating cancer (type=0) at -141.111 33.1399 0 
+Creating cancer (type=0) at -124.286 33.1399 0 
+Creating cancer (type=0) at -107.46 33.1399 0 
+Creating cancer (type=0) at -90.6348 33.1399 0 
+Creating cancer (type=0) at -73.8093 33.1399 0 
+Creating cancer (type=0) at -56.9839 33.1399 0 
+Creating cancer (type=0) at -40.1585 33.1399 0 
+Creating cancer (type=0) at -23.3331 33.1399 0 
+Creating cancer (type=0) at -6.50766 33.1399 0 
+Creating cancer (type=0) at 10.3178 33.1399 0 
+Creating cancer (type=0) at 27.1432 33.1399 0 
+Creating cancer (type=0) at 43.9686 33.1399 0 
+Creating cancer (type=0) at 60.794 33.1399 0 
+Creating cancer (type=0) at 77.6194 33.1399 0 
+Creating cancer (type=0) at 94.4449 33.1399 0 
+Creating cancer (type=0) at 111.27 33.1399 0 
+Creating cancer (type=0) at 128.096 33.1399 0 
+Creating cancer (type=0) at 144.921 33.1399 0 
+Creating cancer (type=0) at 161.747 33.1399 0 
+Creating cancer (type=0) at 178.572 33.1399 0 
+Creating cancer (type=0) at 195.397 33.1399 0 
+Creating cancer (type=0) at -183.175 47.7111 0 
+Creating cancer (type=0) at -166.349 47.7111 0 
+Creating cancer (type=0) at -149.524 47.7111 0 
+Creating cancer (type=0) at -132.698 47.7111 0 
+Creating cancer (type=0) at -115.873 47.7111 0 
+Creating cancer (type=0) at -99.0475 47.7111 0 
+Creating cancer (type=0) at -82.2221 47.7111 0 
+Creating cancer (type=0) at -65.3966 47.7111 0 
+Creating cancer (type=0) at -48.5712 47.7111 0 
+Creating cancer (type=0) at -31.7458 47.7111 0 
+Creating cancer (type=0) at -14.9204 47.7111 0 
+Creating cancer (type=0) at 1.90505 47.7111 0 
+Creating cancer (type=0) at 18.7305 47.7111 0 
+Creating cancer (type=0) at 35.5559 47.7111 0 
+Creating cancer (type=0) at 52.3813 47.7111 0 
+Creating cancer (type=0) at 69.2067 47.7111 0 
+Creating cancer (type=0) at 86.0322 47.7111 0 
+Creating cancer (type=0) at 102.858 47.7111 0 
+Creating cancer (type=0) at 119.683 47.7111 0 
+Creating cancer (type=0) at 136.508 47.7111 0 
+Creating cancer (type=0) at 153.334 47.7111 0 
+Creating cancer (type=0) at 170.159 47.7111 0 
+Creating cancer (type=0) at 186.985 47.7111 0 
+Creating cancer (type=0) at -174.762 62.2824 0 
+Creating cancer (type=0) at -157.936 62.2824 0 
+Creating cancer (type=0) at -141.111 62.2824 0 
+Creating cancer (type=0) at -124.286 62.2824 0 
+Creating cancer (type=0) at -107.46 62.2824 0 
+Creating cancer (type=0) at -90.6348 62.2824 0 
+Creating cancer (type=0) at -73.8093 62.2824 0 
+Creating cancer (type=0) at -56.9839 62.2824 0 
+Creating cancer (type=0) at -40.1585 62.2824 0 
+Creating cancer (type=0) at -23.3331 62.2824 0 
+Creating cancer (type=0) at -6.50766 62.2824 0 
+Creating cancer (type=0) at 10.3178 62.2824 0 
+Creating cancer (type=0) at 27.1432 62.2824 0 
+Creating cancer (type=0) at 43.9686 62.2824 0 
+Creating cancer (type=0) at 60.794 62.2824 0 
+Creating cancer (type=0) at 77.6194 62.2824 0 
+Creating cancer (type=0) at 94.4449 62.2824 0 
+Creating cancer (type=0) at 111.27 62.2824 0 
+Creating cancer (type=0) at 128.096 62.2824 0 
+Creating cancer (type=0) at 144.921 62.2824 0 
+Creating cancer (type=0) at 161.747 62.2824 0 
+Creating cancer (type=0) at 178.572 62.2824 0 
+Creating cancer (type=0) at -183.175 76.8536 0 
+Creating cancer (type=0) at -166.349 76.8536 0 
+Creating cancer (type=0) at -149.524 76.8536 0 
+Creating cancer (type=0) at -132.698 76.8536 0 
+Creating cancer (type=0) at -115.873 76.8536 0 
+Creating cancer (type=0) at -99.0475 76.8536 0 
+Creating cancer (type=0) at -82.2221 76.8536 0 
+Creating cancer (type=0) at -65.3966 76.8536 0 
+Creating cancer (type=0) at -48.5712 76.8536 0 
+Creating cancer (type=0) at -31.7458 76.8536 0 
+Creating cancer (type=0) at -14.9204 76.8536 0 
+Creating cancer (type=0) at 1.90505 76.8536 0 
+Creating cancer (type=0) at 18.7305 76.8536 0 
+Creating cancer (type=0) at 35.5559 76.8536 0 
+Creating cancer (type=0) at 52.3813 76.8536 0 
+Creating cancer (type=0) at 69.2067 76.8536 0 
+Creating cancer (type=0) at 86.0322 76.8536 0 
+Creating cancer (type=0) at 102.858 76.8536 0 
+Creating cancer (type=0) at 119.683 76.8536 0 
+Creating cancer (type=0) at 136.508 76.8536 0 
+Creating cancer (type=0) at 153.334 76.8536 0 
+Creating cancer (type=0) at 170.159 76.8536 0 
+Creating cancer (type=0) at -174.762 91.4248 0 
+Creating cancer (type=0) at -157.936 91.4248 0 
+Creating cancer (type=0) at -141.111 91.4248 0 
+Creating cancer (type=0) at -124.286 91.4248 0 
+Creating cancer (type=0) at -107.46 91.4248 0 
+Creating cancer (type=0) at -90.6348 91.4248 0 
+Creating cancer (type=0) at -73.8093 91.4248 0 
+Creating cancer (type=0) at -56.9839 91.4248 0 
+Creating cancer (type=0) at -40.1585 91.4248 0 
+Creating cancer (type=0) at -23.3331 91.4248 0 
+Creating cancer (type=0) at -6.50766 91.4248 0 
+Creating cancer (type=0) at 10.3178 91.4248 0 
+Creating cancer (type=0) at 27.1432 91.4248 0 
+Creating cancer (type=0) at 43.9686 91.4248 0 
+Creating cancer (type=0) at 60.794 91.4248 0 
+Creating cancer (type=0) at 77.6194 91.4248 0 
+Creating cancer (type=0) at 94.4449 91.4248 0 
+Creating cancer (type=0) at 111.27 91.4248 0 
+Creating cancer (type=0) at 128.096 91.4248 0 
+Creating cancer (type=0) at 144.921 91.4248 0 
+Creating cancer (type=0) at 161.747 91.4248 0 
+Creating cancer (type=0) at -166.349 105.996 0 
+Creating cancer (type=0) at -149.524 105.996 0 
+Creating cancer (type=0) at -132.698 105.996 0 
+Creating cancer (type=0) at -115.873 105.996 0 
+Creating cancer (type=0) at -99.0475 105.996 0 
+Creating cancer (type=0) at -82.2221 105.996 0 
+Creating cancer (type=0) at -65.3966 105.996 0 
+Creating cancer (type=0) at -48.5712 105.996 0 
+Creating cancer (type=0) at -31.7458 105.996 0 
+Creating cancer (type=0) at -14.9204 105.996 0 
+Creating cancer (type=0) at 1.90505 105.996 0 
+Creating cancer (type=0) at 18.7305 105.996 0 
+Creating cancer (type=0) at 35.5559 105.996 0 
+Creating cancer (type=0) at 52.3813 105.996 0 
+Creating cancer (type=0) at 69.2067 105.996 0 
+Creating cancer (type=0) at 86.0322 105.996 0 
+Creating cancer (type=0) at 102.858 105.996 0 
+Creating cancer (type=0) at 119.683 105.996 0 
+Creating cancer (type=0) at 136.508 105.996 0 
+Creating cancer (type=0) at 153.334 105.996 0 
+Creating cancer (type=0) at -157.936 120.567 0 
+Creating cancer (type=0) at -141.111 120.567 0 
+Creating cancer (type=0) at -124.286 120.567 0 
+Creating cancer (type=0) at -107.46 120.567 0 
+Creating cancer (type=0) at -90.6348 120.567 0 
+Creating cancer (type=0) at -73.8093 120.567 0 
+Creating cancer (type=0) at -56.9839 120.567 0 
+Creating cancer (type=0) at -40.1585 120.567 0 
+Creating cancer (type=0) at -23.3331 120.567 0 
+Creating cancer (type=0) at -6.50766 120.567 0 
+Creating cancer (type=0) at 10.3178 120.567 0 
+Creating cancer (type=0) at 27.1432 120.567 0 
+Creating cancer (type=0) at 43.9686 120.567 0 
+Creating cancer (type=0) at 60.794 120.567 0 
+Creating cancer (type=0) at 77.6194 120.567 0 
+Creating cancer (type=0) at 94.4449 120.567 0 
+Creating cancer (type=0) at 111.27 120.567 0 
+Creating cancer (type=0) at 128.096 120.567 0 
+Creating cancer (type=0) at 144.921 120.567 0 
+Creating cancer (type=0) at -132.698 135.139 0 
+Creating cancer (type=0) at -115.873 135.139 0 
+Creating cancer (type=0) at -99.0475 135.139 0 
+Creating cancer (type=0) at -82.2221 135.139 0 
+Creating cancer (type=0) at -65.3966 135.139 0 
+Creating cancer (type=0) at -48.5712 135.139 0 
+Creating cancer (type=0) at -31.7458 135.139 0 
+Creating cancer (type=0) at -14.9204 135.139 0 
+Creating cancer (type=0) at 1.90505 135.139 0 
+Creating cancer (type=0) at 18.7305 135.139 0 
+Creating cancer (type=0) at 35.5559 135.139 0 
+Creating cancer (type=0) at 52.3813 135.139 0 
+Creating cancer (type=0) at 69.2067 135.139 0 
+Creating cancer (type=0) at 86.0322 135.139 0 
+Creating cancer (type=0) at 102.858 135.139 0 
+Creating cancer (type=0) at 119.683 135.139 0 
+Creating cancer (type=0) at 136.508 135.139 0 
+Creating cancer (type=0) at -124.286 149.71 0 
+Creating cancer (type=0) at -107.46 149.71 0 
+Creating cancer (type=0) at -90.6348 149.71 0 
+Creating cancer (type=0) at -73.8093 149.71 0 
+Creating cancer (type=0) at -56.9839 149.71 0 
+Creating cancer (type=0) at -40.1585 149.71 0 
+Creating cancer (type=0) at -23.3331 149.71 0 
+Creating cancer (type=0) at -6.50766 149.71 0 
+Creating cancer (type=0) at 10.3178 149.71 0 
+Creating cancer (type=0) at 27.1432 149.71 0 
+Creating cancer (type=0) at 43.9686 149.71 0 
+Creating cancer (type=0) at 60.794 149.71 0 
+Creating cancer (type=0) at 77.6194 149.71 0 
+Creating cancer (type=0) at 94.4449 149.71 0 
+Creating cancer (type=0) at 111.27 149.71 0 
+Creating cancer (type=0) at 128.096 149.71 0 
+Creating cancer (type=0) at -99.0475 164.281 0 
+Creating cancer (type=0) at -82.2221 164.281 0 
+Creating cancer (type=0) at -65.3966 164.281 0 
+Creating cancer (type=0) at -48.5712 164.281 0 
+Creating cancer (type=0) at -31.7458 164.281 0 
+Creating cancer (type=0) at -14.9204 164.281 0 
+Creating cancer (type=0) at 1.90505 164.281 0 
+Creating cancer (type=0) at 18.7305 164.281 0 
+Creating cancer (type=0) at 35.5559 164.281 0 
+Creating cancer (type=0) at 52.3813 164.281 0 
+Creating cancer (type=0) at 69.2067 164.281 0 
+Creating cancer (type=0) at 86.0322 164.281 0 
+Creating cancer (type=0) at 102.858 164.281 0 
+Creating cancer (type=0) at -73.8093 178.852 0 
+Creating cancer (type=0) at -56.9839 178.852 0 
+Creating cancer (type=0) at -40.1585 178.852 0 
+Creating cancer (type=0) at -23.3331 178.852 0 
+Creating cancer (type=0) at -6.50766 178.852 0 
+Creating cancer (type=0) at 10.3178 178.852 0 
+Creating cancer (type=0) at 27.1432 178.852 0 
+Creating cancer (type=0) at 43.9686 178.852 0 
+Creating cancer (type=0) at 60.794 178.852 0 
+Creating cancer (type=0) at 77.6194 178.852 0 
+Creating cancer (type=0) at -48.5712 193.424 0 
+Creating cancer (type=0) at -31.7458 193.424 0 
+Creating cancer (type=0) at -14.9204 193.424 0 
+Creating cancer (type=0) at 1.90505 193.424 0 
+Creating cancer (type=0) at 18.7305 193.424 0 
+Creating cancer (type=0) at 35.5559 193.424 0 
+Creating macrophage (type=1) at 70.5258 250.57 0 
+Creating macrophage (type=1) at -92.0457 -234.176 0 
+Creating macrophage (type=1) at -198.931 -206.317 0 
+Creating macrophage (type=1) at 96.775 -262.568 0 
+Creating macrophage (type=1) at 64.8038 248.177 0 
+Creating macrophage (type=1) at -61.0156 272.204 0 
+Creating macrophage (type=1) at 245.581 135.479 0 
+Creating macrophage (type=1) at -12.5009 251.549 0 
+Creating macrophage (type=1) at 236.162 -112.263 0 
+Creating macrophage (type=1) at -53.7341 281.885 0 
+Creating macrophage (type=1) at -125.004 250.451 0 
+Creating macrophage (type=1) at 259.814 -16.4113 0 
+Creating macrophage (type=1) at -218.598 -149.845 0 
+Creating macrophage (type=1) at 250.38 -55.9222 0 
+Creating macrophage (type=1) at 190.963 230.163 0 
+Creating macrophage (type=1) at 151.61 251.487 0 
+Creating macrophage (type=1) at -134.394 -227.892 0 
+Creating macrophage (type=1) at -233.691 93.9975 0 
+Creating macrophage (type=1) at -142.383 241.083 0 
+Creating macrophage (type=1) at -152.874 234.066 0 
+Creating macrophage (type=1) at -154.427 225.108 0 
+Creating macrophage (type=1) at -224.129 -129.511 0 
+Creating macrophage (type=1) at 287.758 -27.4909 0 
+Creating macrophage (type=1) at -140.588 242.92 0 
+Creating macrophage (type=1) at 251.618 20.7487 0 
+Creating macrophage (type=1) at 67.0625 260.55 0 
+Creating macrophage (type=1) at -231.714 -99.9973 0 
+Creating macrophage (type=1) at -277.165 83.7655 0 
+Creating macrophage (type=1) at -191.974 196.097 0 
+Creating macrophage (type=1) at 47.4587 266.701 0 
+Creating macrophage (type=1) at 269.13 33.5019 0 
+Creating macrophage (type=1) at 116.008 240.79 0 
+Creating macrophage (type=1) at 234.913 169.418 0 
+Creating macrophage (type=1) at -187.374 176.639 0 
+Creating macrophage (type=1) at -205.044 -202.863 0 
+Creating macrophage (type=1) at 25.3953 -296.34 0 
+Creating macrophage (type=1) at -258.312 -69.1581 0 
+Creating macrophage (type=1) at 288.449 33.48 0 
+Creating macrophage (type=1) at -167.864 -235.436 0 
+Creating macrophage (type=1) at 288.239 19.9459 0 
+Creating macrophage (type=1) at -138.947 -235.071 0 
+Creating macrophage (type=1) at -236.129 132.199 0 
+Creating macrophage (type=1) at 259.568 78.9012 0 
+Creating macrophage (type=1) at 220.873 126.534 0 
+Creating macrophage (type=1) at -50.0672 -254.174 0 
+Creating macrophage (type=1) at -279.253 6.37689 0 
+Creating macrophage (type=1) at -257.17 111.619 0 
+Creating macrophage (type=1) at 88.6181 -276.183 0 
+Creating macrophage (type=1) at 237.744 -135.976 0 
+Creating macrophage (type=1) at 294.161 -22.8385 0 
+Creating macrophage (type=1) at -73.9087 -257.87 0 
+Creating macrophage (type=1) at -259.266 -117.938 0 
+Creating macrophage (type=1) at 162.401 -191.257 0 
+Creating macrophage (type=1) at -92.9114 -264.779 0 
+Creating macrophage (type=1) at 235.115 102.369 0 
+Creating macrophage (type=1) at 71.7235 -274.167 0 
+Creating macrophage (type=1) at 192.044 -167.224 0 
+Creating macrophage (type=1) at 264.274 40.8375 0 
+Creating macrophage (type=1) at 28.5143 -263.001 0 
+Creating macrophage (type=1) at 28.8398 -250.08 0 
+Creating macrophage (type=1) at -191.09 -165.108 0 
+Creating macrophage (type=1) at 13.1926 -254.633 0 
+Creating macrophage (type=1) at 215.765 139.773 0 
+Creating macrophage (type=1) at -205.512 211.57 0 
+Creating macrophage (type=1) at -113.274 -254.097 0 
+Creating macrophage (type=1) at -277.972 8.47947 0 
+Creating macrophage (type=1) at 132.158 -260.664 0 
+Creating macrophage (type=1) at -234.752 -102.871 0 
+Creating macrophage (type=1) at 4.91836 -288.115 0 
+Creating macrophage (type=1) at 177.754 -184.948 0 
+Creating macrophage (type=1) at 190.643 200.147 0 
+Creating macrophage (type=1) at 48.5461 -255.837 0 
+Creating macrophage (type=1) at -194.766 -214.375 0 
+Creating macrophage (type=1) at -252.235 -143.181 0 
+Creating macrophage (type=1) at 258.892 -51.2806 0 
+Creating macrophage (type=1) at 263.228 -4.75633 0 
+Creating macrophage (type=1) at -253.157 139.74 0 
+Creating macrophage (type=1) at 288.336 57.1353 0 
+Creating macrophage (type=1) at -31.8622 265.72 0 
+Creating macrophage (type=1) at -215.401 172.583 0 
+Creating macrophage (type=1) at 165.624 206.721 0 
+Creating macrophage (type=1) at -111.292 -278.355 0 
+Creating macrophage (type=1) at -78.4135 -279.55 0 
+Creating macrophage (type=1) at -143.076 227.182 0 
+Creating macrophage (type=1) at 5.28892 290.553 0 
+Creating macrophage (type=1) at -154.698 -213.842 0 
+Creating macrophage (type=1) at -201.047 211.312 0 
+Creating macrophage (type=1) at 197.77 -218.636 0 
+Creating macrophage (type=1) at -220.03 -144.237 0 
+Creating macrophage (type=1) at -284.418 -26.5562 0 
+Creating macrophage (type=1) at -15.0475 294.193 0 
+Creating macrophage (type=1) at 39.6464 -266.863 0 
+Creating macrophage (type=1) at 124.169 225.051 0 
+Creating macrophage (type=1) at -194.284 -175.994 0 
+Creating macrophage (type=1) at 250.705 67.0179 0 
+Creating macrophage (type=1) at 280.16 -62.4038 0 
+Creating macrophage (type=1) at -252.072 -24.7806 0 
+Creating macrophage (type=1) at -73.7647 -252.012 0 
+Creating macrophage (type=1) at -268.71 99.1318 0 
+Creating macrophage (type=1) at -108.116 -242.482 0 
+Creating effector T cell (type=3) at 197.509 197.065 0 
+Creating effector T cell (type=3) at 194.949 -189.894 0 
+Creating effector T cell (type=3) at 189.276 -218.682 0 
+Creating effector T cell (type=3) at -64.5441 282.22 0 
+Creating effector T cell (type=3) at -226.126 195.5 0 
+Creating effector T cell (type=3) at -226.516 -112.791 0 
+Creating effector T cell (type=3) at 164.05 -235.083 0 
+Creating effector T cell (type=3) at 213.906 -192.282 0 
+Creating effector T cell (type=3) at -198.554 -202.567 0 
+Creating effector T cell (type=3) at -173.602 213.331 0 
+Done! 
+
+Copying ./config/cells.csv to output folder.
+Copy command: cp ./config/cells.csv output/cells.csv
+Using PhysiBoSS version 2.2.3
+	Please cite DOI: 10.1038/s41540-023-00314-4
+	Project website: https://github.com/PhysiBoSS/PhysiBoSS
+Using PhysiCell version 1.14.2
+	Please cite DOI: 10.1371/journal.pcbi.1005991
+	Project website: http://physicell.org
+
+See ALL_CITATIONS.txt for this list.
+current simulated time: 0 min (max: 360 min)
+total agents: 621
+interval wall time: 0 days, 0 hours, 0 minutes, and 1e-05 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 1.4e-05 seconds 
+
+
+Using method diffusion_decay_solver__constant_coefficients_LOD_2D (2D LOD with Thomas Algorithm) ... 
+
+Warning and FYI: Very small vectors are normalized to 0 vector
+
+current simulated time: 60 min (max: 360 min)
+total agents: 629
+interval wall time: 0 days, 0 hours, 0 minutes, and 1.39397 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 1.39399 seconds 
+
+current simulated time: 120 min (max: 360 min)
+total agents: 630
+interval wall time: 0 days, 0 hours, 0 minutes, and 1.54342 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 2.93744 seconds 
+
+current simulated time: 180 min (max: 360 min)
+total agents: 636
+interval wall time: 0 days, 0 hours, 0 minutes, and 1.36768 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 4.30513 seconds 
+
+current simulated time: 240 min (max: 360 min)
+total agents: 638
+interval wall time: 0 days, 0 hours, 0 minutes, and 1.33759 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 5.64273 seconds 
+
+current simulated time: 300 min (max: 360 min)
+total agents: 638
+interval wall time: 0 days, 0 hours, 0 minutes, and 1.3507 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 6.99343 seconds 
+
+current simulated time: 360 min (max: 360 min)
+total agents: 637
+interval wall time: 0 days, 0 hours, 0 minutes, and 1.37517 seconds 
+total wall time: 0 days, 0 hours, 0 minutes, and 8.3686 seconds 
+
+
+Total simulation runtime: 
+0 days, 0 hours, 0 minutes, and 8.38997 seconds 
