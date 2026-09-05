@@ -1,10 +1,11 @@
 import random
-import physicell_py as pc
+import physicellpy as pc
 from geom_ics_2D import create_hex_annulus, create_random_annulus
 from run_isolated import DONE_MARKER
 
 # pc.initialize("./config/PhysiCell_settings.xml")
-pc.initialize("./config/cancer_immune.xml")
+# pc.initialize("./config/cancer_immune.xml")
+pc.initialize("./config/cancer_immune_4core.xml")
 
 # (venv_3.15_pybind11) (base) M1P~/git/physicellpy/tests$ grep "<cell_def" config/cancer_immune.xml 
 #         <cell_definition name="cancer" ID="0">

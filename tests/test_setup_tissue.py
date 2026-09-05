@@ -1,5 +1,5 @@
 import collections
-import physicell_py as pc
+import physicellpy as pc
 
 pc.initialize("./config/PhysiCell_settings.xml")
 pc.setup_tissue()

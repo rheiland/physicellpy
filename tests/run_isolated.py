@@ -1,4 +1,4 @@
-"""Run a physicell_py script in a subprocess, and don't let its known
+"""Run a physicellpy script in a subprocess, and don't let its known
 crash-at-exit bug (see README.md's "Known issue" section) look like a real
 failure.
 

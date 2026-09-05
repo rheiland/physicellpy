@@ -163,7 +163,7 @@ static void python_update_phenotype_trampoline(Cell* pCell, Phenotype& phenotype
                     py::cast(&phenotype, py::return_value_policy::reference),
                     dt);
     } catch (py::error_already_set &e) {
-        std::cerr << "[physicell_py] Python update_phenotype callback on cell ID="
+        std::cerr << "[physicellpy] Python update_phenotype callback on cell ID="
                    << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
     }
 }
@@ -186,7 +186,7 @@ static void python_custom_cell_rule_trampoline(Cell* pCell, Phenotype& phenotype
                     py::cast(&phenotype, py::return_value_policy::reference),
                     dt);
     } catch (py::error_already_set &e) {
-        std::cerr << "[physicell_py] Python custom_cell_rule callback on cell ID="
+        std::cerr << "[physicellpy] Python custom_cell_rule callback on cell ID="
                    << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
     }
 }
@@ -211,12 +211,12 @@ static void python_contact_function_trampoline(Cell* pMe, Phenotype& phenoMe, Ce
                     py::cast(&phenoOther, py::return_value_policy::reference),
                     dt);
     } catch (py::error_already_set &e) {
-        std::cerr << "[physicell_py] Python contact_function callback on cell ID="
+        std::cerr << "[physicellpy] Python contact_function callback on cell ID="
                    << pMe->ID << " raised an exception:\n" << e.what() << std::endl;
     }
 }
 
-PYBIND11_MODULE(physicell_py, m)
+PYBIND11_MODULE(physicellpy, m)
 {
     m.doc() = "pybind11 bindings for PhysiCell core classes";
 
