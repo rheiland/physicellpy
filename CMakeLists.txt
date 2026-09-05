@@ -11,11 +11,11 @@ if(APPLE AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
 endif()
 
 cmake_minimum_required(VERSION 3.15)
-project(physicell_py LANGUAGES CXX)
+project(physicellpy LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
-# Not just a modernization: PhysiCell_rheiland_dev's modules/PhysiCell_settings.cpp
+# Not just a modernization: PhysiCell-development's modules/PhysiCell_settings.cpp
 # has two create_directory() implementations -- a portable std::filesystem
 # one, gated behind #ifdef __cpp_lib_filesystem (only defined in C++17+),
 # and a POSIX mkdir(path, mode) fallback otherwise. At C++11 that fallback
@@ -26,11 +26,16 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 # around it here.
 
 # Path to your PhysiCell checkout (adjust or pass with -DPHYSICELL_ROOT=...).
-# Defaults to the PhysiCell_rheiland_dev fork vendored in this repo rather than
-# vanilla PhysiCell -- headers this project's bindings depend on (Cell,
-# Phenotype, Cell_Definition, Microenvironment, PhysiCell_settings, etc.)
-# are compatible between the two, verified by diffing them directly.
-set(PHYSICELL_ROOT "${CMAKE_SOURCE_DIR}/PhysiCell_rheiland_dev" CACHE PATH "PhysiCell source root")
+# Defaults to PhysiCell-development, vendored directly in this repo's own
+# git history (unlike the personal-fork checkouts used earlier in this
+# project's life, e.g. PhysiCell_rheiland_dev/PhysiCell_monolayer, which
+# lived outside version control here and needed a separate CI checkout
+# step) -- verified this exposes the same API surface this project's
+# bindings depend on (Cell, Phenotype, Cell_Definition, Microenvironment,
+# PhysiCell_settings, Cell_Functions hooks, setup_signal_behavior_dictionaries,
+# setup_cell_rules, etc.) by grepping the real signatures directly, same
+# version (1.14.2).
+set(PHYSICELL_ROOT "${CMAKE_SOURCE_DIR}/PhysiCell-development" CACHE PATH "PhysiCell source root")
 
 # --- Step 1: build /core and /BioFVM sources as a plain static library ---
 # PhysiCell has no CMakeLists of its own (it ships a Makefile), so we glob
@@ -101,8 +106,8 @@ target_link_libraries(physicell_core PUBLIC OpenMP::OpenMP_CXX)
 set(PYBIND11_FINDPYTHON ON)
 find_package(pybind11 CONFIG REQUIRED)   # pip install pybind11[global], or use FetchContent
 
-pybind11_add_module(physicell_py physicell_bindings.cpp microenvironment_bindings.cpp)
-target_link_libraries(physicell_py PRIVATE physicell_core)
+pybind11_add_module(physicellpy physicell_bindings.cpp microenvironment_bindings.cpp)
+target_link_libraries(physicellpy PRIVATE physicell_core)
 
 # pybind11_add_module links with -undefined,dynamic_lookup on macOS by
 # default (needed so PyInit_* resolves at load time). Side effect: ANY
@@ -113,7 +118,7 @@ target_link_libraries(physicell_py PRIVATE physicell_core)
 # symbols immediately, at `cmake --build .` time, with a real symbol
 # name and call site instead of a bare mangled name from dlopen.
 if(APPLE)
-    target_link_options(physicell_py PRIVATE -Wl,-undefined,error)
+    target_link_options(physicellpy PRIVATE -Wl,-undefined,error)
 endif()
 
 # Build type note: PhysiCell's Makefile normally builds with -O3 and
@@ -131,10 +136,10 @@ else()
 endif()
 
 # --- Step 3: install rule, needed for `pip install .` (scikit-build-core) ---
-# physicell_py has no accompanying pure-Python package directory -- the
+# physicellpy has no accompanying pure-Python package directory -- the
 # compiled module IS the importable package -- so it installs straight to
 # the wheel root (site-packages), matching pyproject.toml's
 # [tool.scikit-build] wheel.packages = []. A plain `cmake --build .` for
 # local/manual use (no `pip install`) never runs this; it only matters for
 # packaging.
-install(TARGETS physicell_py DESTINATION .)
+install(TARGETS physicellpy DESTINATION .)
