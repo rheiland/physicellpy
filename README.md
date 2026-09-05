@@ -145,6 +145,19 @@ another Mac:
    (verified: Homebrew's `libomp` build required bumping 12.0 -> 15.0 here) --
    that's a real constraint, not a bug to work around.
 
+   This manual, standalone `delocate-wheel` invocation *auto-raises* the tag
+   rather than failing. `cibuildwheel`'s own repair step does not extend it
+   the same courtesy -- confirmed on a real CI run (`build-macos-wheels.yml`):
+   forcing `MACOSX_DEPLOYMENT_TARGET=12.0` there produced a hard failure
+   ("Library dependencies do not satisfy target MacOS version 12.0") the
+   moment that runner's Homebrew `libomp` needed 14.0 instead. The CI
+   workflows deliberately do NOT set this env var for exactly that reason --
+   see `build-macos-wheels.yml`'s comment and `CMakeLists.txt`'s
+   `CIBUILDWHEEL`-aware guard around the 12.0 default. If you hit the same
+   error running this recipe by hand, just drop the `MACOSX_DEPLOYMENT_TARGET=12.0`
+   prefix and let the tag reflect whatever your machine's Homebrew `libomp`
+   actually needs.
+
 Verified end-to-end: built a wheel, ran `delocate-wheel` on it, installed
 the *wheel alone* (no local checkout, no `pip install .`) into a fresh venv,
 and ran a real simulation against it successfully -- `otool -L` on the

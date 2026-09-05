@@ -1,20 +1,23 @@
 name: Build macOS wheels
 
-# Manual only, matching build-windows-wheels.yml's trigger. macOS is this
-# project's actual development platform (unlike Windows/Linux, extensively
-# tested by hand throughout this project's history), but this specific
-# workflow -- running on GitHub's own macOS runners rather than the
-# developer's machine -- has not itself been run. Two real differences from
-# local testing worth watching on the first run:
-#   - Homebrew's libomp version on a fresh GitHub runner may differ from
-#     what's been tested locally, which can change the wheel's minimum
-#     macOS version (delocate-wheel raises the tag to match whatever the
-#     bundled libomp actually requires -- see README.md's Packaging
-#     section; this was 12.0 -> 15.0 locally, purely from the local
-#     Homebrew libomp build's own minimum, nothing this workflow controls).
-#   - cibuildwheel repairs macOS wheels with delocate automatically by
-#     default (unlike Windows, where delvewheel needs an explicit opt-in
-#     below) -- no CIBW_REPAIR_WHEEL_COMMAND needed here.
+# Manual only, matching build-windows-wheels.yml's trigger.
+#
+# Deliberately does NOT set MACOSX_DEPLOYMENT_TARGET. An earlier version of
+# this workflow forced "12.0", which failed on a real run: delocate-wheel
+# refuses to produce a wheel claiming 12.0 when the libomp.dylib it bundles
+# was itself built with a higher minimum (14.0 on this runner; 15.0 was
+# seen testing locally on a different machine on a different day). That
+# floor is whatever Homebrew's current libomp bottle for this specific
+# OS/arch happens to require -- not something this workflow controls, and
+# it only increases over time -- so asserting a lower number is fighting a
+# constraint we don't get to set rather than a real target. Leaving the env
+# var unset lets cibuildwheel/delocate/CMakeLists.txt's own
+# CIBUILDWHEEL-aware guard report whatever the actual minimum is instead of
+# erroring.
+#
+# cibuildwheel repairs macOS wheels with delocate automatically by default
+# (unlike Windows, where delvewheel needs an explicit opt-in below) -- no
+# CIBW_REPAIR_WHEEL_COMMAND needed here.
 
 on:
   workflow_dispatch:
@@ -44,11 +47,6 @@ jobs:
         uses: pypa/cibuildwheel@v2.21
         env:
           CIBW_BUILD_VERBOSITY: 1
-          # Read by CMakeLists.txt's CMAKE_OSX_DEPLOYMENT_TARGET default and
-          # by the packaging toolchain's wheel-tag computation -- see the
-          # Packaging section of README.md. delocate may still raise the
-          # final tag above this if a bundled dependency needs newer macOS.
-          MACOSX_DEPLOYMENT_TARGET: "12.0"
 
       - name: Upload wheels
         uses: actions/upload-artifact@v4

@@ -6,7 +6,23 @@
 # Apple Silicon Mac in practical use (arm64 Macs shipped starting with
 # macOS 11). Only applies if not already set (e.g. via
 # -DCMAKE_OSX_DEPLOYMENT_TARGET=... or the MACOSX_DEPLOYMENT_TARGET env var).
-if(APPLE AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET)
+#
+# Skipped entirely under cibuildwheel (which sets CIBUILDWHEEL=1 in its
+# build environment): confirmed on a real CI run that forcing 12.0 there
+# fails outright -- delocate-wheel refuses to produce a wheel claiming 12.0
+# when the libomp.dylib it's bundling was itself built with a higher
+# minimum (14.0 on that GitHub macos-14 runner; 15.0 was seen testing
+# locally on a different machine on a different day). That floor isn't
+# something this project controls -- it's whatever Homebrew's current
+# libomp bottle for that specific OS/arch happened to be built with, and
+# it only ever goes up over time. Asserting our own lower number is
+# fighting a constraint we don't get to set; letting cibuildwheel/delocate
+# report whatever the real minimum actually is produces a correct wheel
+# instead of a failed build. Plain local builds/pip installs (no
+# cibuildwheel involved) keep trying for 12.0 as a permissive default --
+# that path already tested fine, since a plain `delocate-wheel` invocation
+# (not cibuildwheel's) auto-raises the tag instead of erroring.
+if(APPLE AND NOT DEFINED CMAKE_OSX_DEPLOYMENT_TARGET AND NOT DEFINED ENV{CIBUILDWHEEL})
     set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "Minimum macOS version")
 endif()
 
