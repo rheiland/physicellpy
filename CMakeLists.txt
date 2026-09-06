@@ -72,6 +72,16 @@ file(GLOB BIOFVM_SOURCES  "${PHYSICELL_ROOT}/BioFVM/*.cpp")
 file(GLOB MODULES_SOURCES "${PHYSICELL_ROOT}/modules/*.cpp")
 
 add_library(physicell_core STATIC ${CORE_SOURCES} ${BIOFVM_SOURCES} ${MODULES_SOURCES})
+# physicell_core is a static lib linked into physicellpy, a shared object
+# (the Python extension module) -- on Linux, linking a non-PIC static lib
+# into a shared object fails at link time ("relocation R_X86_64_32 ...
+# can not be used when making a shared object"). -fPIC is a no-op on
+# macOS (position-independent code is the default there) but is an
+# unrecognized flag on MSVC's cl.exe, so gate it the same way the -O3
+# flag below is gated.
+if(NOT MSVC)
+    target_compile_options(physicell_core PRIVATE -fPIC)
+endif()
 target_include_directories(physicell_core PUBLIC
     "${PHYSICELL_ROOT}/core"
     "${PHYSICELL_ROOT}/BioFVM"
