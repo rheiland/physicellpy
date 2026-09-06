@@ -26,9 +26,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # macos-14 = Apple Silicon (arm64), macos-13 = Intel (x86_64) --
-        # native runners for both, no cross-compilation.
-        os: [macos-14, macos-13]
+        # arm64 (Apple Silicon) only. macos-13 (Intel) was dropped after its
+        # hosted runners sat queued for 1+ hour with no runner ever picking
+        # up the job, while macos-14/windows/linux jobs in the same run
+        # started within seconds -- GitHub has been winding down macos-13
+        # capacity. Revisit if Intel Mac support is needed again; there was
+        # no code reason to drop it.
+        os: [macos-14]
     runs-on: ${{ matrix.os }}
     steps:
       - name: Checkout physicellpy (includes PhysiCell-development/)

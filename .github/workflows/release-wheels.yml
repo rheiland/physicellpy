@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-14, macos-13]   # arm64, x86_64 -- see build-macos-wheels.yml
+        os: [macos-14]   # arm64 only -- macos-13 dropped, see build-macos-wheels.yml
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
