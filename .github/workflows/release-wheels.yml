@@ -30,12 +30,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: brew install libomp
+      # MACOSX_DEPLOYMENT_TARGET is read from libomp's actual minimum rather
+      # than hardcoded -- see build-macos-wheels.yml's comment for why a
+      # fixed value (or no value at all) fails against whatever Homebrew's
+      # current libomp bottle actually requires on this runner.
+      - name: Set MACOSX_DEPLOYMENT_TARGET from libomp's actual minimum
+        run: |
+          LIBOMP_DYLIB="$(brew --prefix libomp)/lib/libomp.dylib"
+          MIN_OS=$(otool -l "$LIBOMP_DYLIB" | awk '/LC_BUILD_VERSION/{f=1} f && /minos/{print $2; exit}')
+          echo "libomp minimum macOS target: $MIN_OS"
+          echo "MACOSX_DEPLOYMENT_TARGET=$MIN_OS" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      # No MACOSX_DEPLOYMENT_TARGET override here -- see build-macos-wheels.yml's
-      # comment for why forcing a fixed low value fails against whatever
-      # Homebrew's current libomp bottle actually requires on this runner.
       - uses: pypa/cibuildwheel@v2.21
       - uses: actions/upload-artifact@v4
         with:

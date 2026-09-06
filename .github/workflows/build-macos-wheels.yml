@@ -2,18 +2,17 @@ name: Build macOS wheels
 
 # Manual only, matching build-windows-wheels.yml's trigger.
 #
-# Deliberately does NOT set MACOSX_DEPLOYMENT_TARGET. An earlier version of
-# this workflow forced "12.0", which failed on a real run: delocate-wheel
-# refuses to produce a wheel claiming 12.0 when the libomp.dylib it bundles
-# was itself built with a higher minimum (14.0 on this runner; 15.0 was
-# seen testing locally on a different machine on a different day). That
-# floor is whatever Homebrew's current libomp bottle for this specific
-# OS/arch happens to require -- not something this workflow controls, and
-# it only increases over time -- so asserting a lower number is fighting a
-# constraint we don't get to set rather than a real target. Leaving the env
-# var unset lets cibuildwheel/delocate/CMakeLists.txt's own
-# CIBUILDWHEEL-aware guard report whatever the actual minimum is instead of
-# erroring.
+# MACOSX_DEPLOYMENT_TARGET is set dynamically below, read from the actual
+# libomp.dylib Homebrew installs on this runner -- not hardcoded. Earlier
+# versions of this workflow tried "12.0" (delocate-wheel hard-failed: the
+# runner's libomp needed 14.0) and then no value at all (the build backend
+# defaulted the wheel tag to macosx_11_0_arm64, which delocate-wheel *also*
+# hard-fails against once it sees libomp needs 14.0+ -- it does not
+# auto-raise the tag itself, contrary to what an earlier comment here
+# assumed). Homebrew's libomp minimum is not something this workflow
+# controls and has been observed to differ by runner and by day (14.0 here,
+# 15.0 seen testing locally elsewhere), so the only durable fix is to ask
+# the installed dylib what it actually requires and match that exactly.
 #
 # cibuildwheel repairs macOS wheels with delocate automatically by default
 # (unlike Windows, where delvewheel needs an explicit opt-in below) -- no
@@ -37,6 +36,13 @@ jobs:
 
       - name: Install libomp
         run: brew install libomp
+
+      - name: Set MACOSX_DEPLOYMENT_TARGET from libomp's actual minimum
+        run: |
+          LIBOMP_DYLIB="$(brew --prefix libomp)/lib/libomp.dylib"
+          MIN_OS=$(otool -l "$LIBOMP_DYLIB" | awk '/LC_BUILD_VERSION/{f=1} f && /minos/{print $2; exit}')
+          echo "libomp minimum macOS target: $MIN_OS"
+          echo "MACOSX_DEPLOYMENT_TARGET=$MIN_OS" >> "$GITHUB_ENV"
 
       - name: Set up Python
         uses: actions/setup-python@v5

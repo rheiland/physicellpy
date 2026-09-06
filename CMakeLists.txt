@@ -71,6 +71,16 @@ file(GLOB CORE_SOURCES    "${PHYSICELL_ROOT}/core/*.cpp")
 file(GLOB BIOFVM_SOURCES  "${PHYSICELL_ROOT}/BioFVM/*.cpp")
 file(GLOB MODULES_SOURCES "${PHYSICELL_ROOT}/modules/*.cpp")
 
+# PhysiCell_digital_cell_line.cpp is legacy/dead code: it has a build rule
+# in PhysiCell's own upstream Makefile, but is deliberately left out of
+# that Makefile's PhysiCell_core_OBJECTS (the actual link list) -- it
+# defines Volume::multiply_by_ratio()/Volume::divide() a second time,
+# duplicating PhysiCell_phenotype.cpp's definitions. Globbing core/*.cpp
+# pulls it in anyway, which our official upstream build never does. This
+# went unnoticed on macOS (ld64 didn't surface it through the static
+# archive) until it hit a hard "multiple definition" link error on Linux.
+list(REMOVE_ITEM CORE_SOURCES "${PHYSICELL_ROOT}/core/PhysiCell_digital_cell_line.cpp")
+
 add_library(physicell_core STATIC ${CORE_SOURCES} ${BIOFVM_SOURCES} ${MODULES_SOURCES})
 # physicell_core is a static lib linked into physicellpy, a shared object
 # (the Python extension module) -- on Linux, linking a non-PIC static lib
