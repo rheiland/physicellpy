@@ -61,9 +61,62 @@ using namespace BioFVM;
 // declared in microenvironment_bindings.cpp
 void add_microenvironment_bindings(py::module_ &m);
 
+// ---------------------------------------------------------------
+// Python-callable SVG coloring function -- lets save_svg()/save_svg_legend()
+// use a Python-defined coloring scheme (e.g. a ported
+// heterogeneity_coloring_function) instead of only PhysiCell's built-in
+// by-name schemes below.
+//
+// SVG_plot's cell_coloring_function parameter (PhysiCell_pathology.h) is a
+// raw C function pointer, std::vector<std::string> (*)(Cell*) -- the same
+// shape as the Cell_Functions fields wrapped further down this file, so the
+// same trampoline pattern applies and PhysiCell_pathology.cpp itself needs
+// NO changes. (An earlier version of this comment assumed a std::function-
+// based patch to that file would be required for this; it isn't -- a
+// single registered callback is enough, since SVG_plot always applies one
+// coloring scheme uniformly across the whole plot, never a per-cell or
+// per-definition one the way update_phenotype etc. do.)
+//
+// Only one Python coloring function can be registered at a time (there's
+// nowhere in SVG_plot's own API to pass per-call state through to the
+// coloring function, so "current one, module-global" is the only shape
+// that fits). g_svg_coloring_function is heap-allocated and deliberately
+// never deleted, matching the g_update_phenotype_by_cell etc. maps above --
+// see the comment there for why (a static destructor running after
+// Py_Finalize() would crash trying to release a Python reference).
+//
+// SVG_plot itself runs single-threaded (no #pragma omp anywhere in
+// PhysiCell_pathology.cpp -- writing to one std::ofstream can't safely be
+// parallelized anyway), so unlike the phenotype hooks, this trampoline
+// never runs from an OpenMP worker thread and never needs its own GIL
+// acquire/release -- the calling Python thread already holds the GIL for
+// the whole save_svg()/save_svg_legend() call.
+static py::function *g_svg_coloring_function = nullptr;
+
+static std::vector<std::string> python_svg_coloring_trampoline(Cell *pCell)
+{
+    try {
+        py::object result = (*g_svg_coloring_function)(py::cast(pCell, py::return_value_policy::reference));
+        std::vector<std::string> colors = result.cast<std::vector<std::string>>();
+        if (colors.size() != 4)
+            throw std::runtime_error("must return exactly 4 color strings "
+                                      "[fill, outline, nucleus_fill, nucleus_outline], got " +
+                                      std::to_string(colors.size()));
+        return colors;
+    } catch (std::exception &e) {
+        // Covers both a raised Python exception (py::error_already_set,
+        // itself a std::exception) and the malformed-return-value case
+        // above uniformly. Falls back rather than propagating so one bad
+        // frame doesn't abort an otherwise-long-running simulation loop.
+        std::cerr << "[physicellpy] Python SVG coloring function raised an exception "
+                     "(falling back to by_number for this cell): " << e.what() << std::endl;
+        return paint_by_number_cell_coloring(pCell);
+    }
+}
+
 // Looks up one of PhysiCell_pathology.h's built-in cell_coloring_function
-// implementations by name -- see the comment above save_svg() below for
-// why this is name-based rather than accepting a Python callable directly.
+// implementations by name, or the registered Python one for "custom" -- see
+// the comment above save_svg() below for the built-in-vs-custom design.
 static std::vector<std::string> (*resolve_cell_coloring_function(const std::string &name))(Cell*)
 {
     if (name == "live_dead")         return false_cell_coloring_live_dead;
@@ -73,8 +126,15 @@ static std::vector<std::string> (*resolve_cell_coloring_function(const std::stri
     if (name == "ki67")              return false_cell_coloring_Ki67;
     if (name == "cycling_quiescent") return false_cell_coloring_cycling_quiescent;
     if (name == "hematoxylin_eosin") return hematoxylin_and_eosin_cell_coloring;
+    if (name == "custom")
+    {
+        if (!g_svg_coloring_function)
+            throw std::runtime_error("cell_coloring='custom' requested but no function is "
+                "registered -- call set_svg_coloring_function(fn) first");
+        return python_svg_coloring_trampoline;
+    }
     throw std::runtime_error("unknown cell_coloring '" + name + "' -- choose one of: "
-        "live_dead, simple, cytometry, by_number, ki67, cycling_quiescent, hematoxylin_eosin");
+        "live_dead, simple, cytometry, by_number, ki67, cycling_quiescent, hematoxylin_eosin, custom");
 }
 
 // ---------------------------------------------------------------
@@ -216,6 +276,54 @@ static void python_contact_function_trampoline(Cell* pMe, Phenotype& phenoMe, Ce
     }
 }
 
+// Backfills Python phenotype hooks onto daughter cells created by division
+// -- see the comment on the sync_cell_hooks() binding below for why this is
+// needed at all. Factored out here (rather than left as a lambda body) so
+// run_simulation_step() can also call it on every step: relying on Python
+// code to remember a separate sync_cell_hooks() call proved to be a sharp
+// edge in practice -- every hook-using test/example script in this repo
+// initially forgot it, and the resulting bug is severe and silent (daughter
+// cells silently stop getting update_phenotype/custom_cell_rule/
+// contact_function calls at all, e.g. a standard-model O2-based hook goes
+// from regulating the whole tumor to only the founder cells, letting later
+// generations proliferate and avoid necrosis unchecked -- confirmed to
+// roughly double a 5-day tumor's population and inflate its necrotic count
+// ~10x in a real comparison against the equivalent C++ build). The scan is
+// a plain O(cells) hashmap-lookup pass with no Python callbacks invoked, so
+// it's safe and cheap to run unconditionally every step.
+static void sync_cell_hooks_impl()
+{
+    for (Cell *pCell : *all_cells)
+    {
+        auto def_it = cell_definitions_by_type.find(pCell->type);
+        if (def_it == cell_definitions_by_type.end())
+            continue;
+        Cell_Definition *pCD = def_it->second;
+
+        if (pCell->functions.update_phenotype == python_update_phenotype_trampoline &&
+            g_update_phenotype_by_cell.find(pCell) == g_update_phenotype_by_cell.end())
+        {
+            auto cb_it = g_update_phenotype_by_definition.find(pCD);
+            if (cb_it != g_update_phenotype_by_definition.end())
+                g_update_phenotype_by_cell[pCell] = cb_it->second;
+        }
+        if (pCell->functions.custom_cell_rule == python_custom_cell_rule_trampoline &&
+            g_custom_cell_rule_by_cell.find(pCell) == g_custom_cell_rule_by_cell.end())
+        {
+            auto cb_it = g_custom_cell_rule_by_definition.find(pCD);
+            if (cb_it != g_custom_cell_rule_by_definition.end())
+                g_custom_cell_rule_by_cell[pCell] = cb_it->second;
+        }
+        if (pCell->functions.contact_function == python_contact_function_trampoline &&
+            g_contact_function_by_cell.find(pCell) == g_contact_function_by_cell.end())
+        {
+            auto cb_it = g_contact_function_by_definition.find(pCD);
+            if (cb_it != g_contact_function_by_definition.end())
+                g_contact_function_by_cell[pCell] = cb_it->second;
+        }
+    }
+}
+
 PYBIND11_MODULE(physicellpy, m)
 {
     m.doc() = "pybind11 bindings for PhysiCell core classes";
@@ -257,6 +365,16 @@ PYBIND11_MODULE(physicellpy, m)
         .def_readwrite("nuclear_biomass_change_rate", &Volume::nuclear_biomass_change_rate)
         .def("divide", &Volume::divide)
         .def("multiply_by_ratio", &Volume::multiply_by_ratio);
+
+    // ---------------------------------------------------------------
+    // Geometry  (sub-object of Phenotype) -- cell radius etc., needed by
+    // e.g. sample-project setup_tissue() logic that spaces cells by radius.
+    // ---------------------------------------------------------------
+    py::class_<Geometry>(m, "Geometry")
+        .def_readwrite("radius", &Geometry::radius)
+        .def_readwrite("nuclear_radius", &Geometry::nuclear_radius)
+        .def_readwrite("surface_area", &Geometry::surface_area)
+        .def_readwrite("polarity", &Geometry::polarity);
 
     // ---------------------------------------------------------------
     // Mechanics
@@ -384,6 +502,7 @@ PYBIND11_MODULE(physicellpy, m)
     // ---------------------------------------------------------------
     py::class_<Phenotype>(m, "Phenotype")
         .def_readwrite("volume", &Phenotype::volume)
+        .def_readwrite("geometry", &Phenotype::geometry)
         .def_readwrite("mechanics", &Phenotype::mechanics)
         .def_readwrite("motility", &Phenotype::motility)
         .def_readwrite("death", &Phenotype::death)
@@ -393,6 +512,38 @@ PYBIND11_MODULE(physicellpy, m)
         .def_readwrite("cell_transformations", &Phenotype::cell_transformations)
         .def_readwrite("flagged_for_division", &Phenotype::flagged_for_division)
         .def_readwrite("flagged_for_removal", &Phenotype::flagged_for_removal);
+
+    // ---------------------------------------------------------------
+    // Cell_Parameters -- the O2-response thresholds used by PhysiCell's
+    // standard O2-based model (update_cell_and_death_parameters_O2_based).
+    // Every sample project that uses that standard model sets these in its
+    // own create_cell_types() (e.g. heterogeneity's custom.cpp:
+    // pCD->parameters.o2_proliferation_saturation = 38; pCD->parameters.o2_reference = 38;),
+    // which is model-specific code this module never runs on your behalf
+    // (see the comment above initialize()). Without setting these from
+    // Python too, cells silently keep PhysiCell's generic defaults
+    // (o2_proliferation_saturation = 160, o2_reference = 160 -- calibrated
+    // for normoxic 21% O2 -- see Cell_Parameters::Cell_Parameters() in
+    // PhysiCell_cell.cpp) instead of a project's actual reference O2 level,
+    // which silently starves proliferation if the config's real O2 sits
+    // well below 160 (confirmed: heterogeneity's cells run at ~38 initial
+    // O2 and never divide fast enough to outpace background death without
+    // this override, causing net population decline instead of growth).
+    // pReference_live_phenotype is intentionally NOT exposed here -- it's
+    // an internal cached pointer PhysiCell itself manages at cell-type
+    // registration time, not something Python code should reassign.
+    // ---------------------------------------------------------------
+    py::class_<Cell_Parameters>(m, "CellParameters")
+        .def_readwrite("o2_hypoxic_threshold", &Cell_Parameters::o2_hypoxic_threshold)
+        .def_readwrite("o2_hypoxic_response", &Cell_Parameters::o2_hypoxic_response)
+        .def_readwrite("o2_hypoxic_saturation", &Cell_Parameters::o2_hypoxic_saturation)
+        .def_readwrite("o2_proliferation_saturation", &Cell_Parameters::o2_proliferation_saturation)
+        .def_readwrite("o2_proliferation_threshold", &Cell_Parameters::o2_proliferation_threshold)
+        .def_readwrite("o2_reference", &Cell_Parameters::o2_reference)
+        .def_readwrite("o2_necrosis_threshold", &Cell_Parameters::o2_necrosis_threshold)
+        .def_readwrite("o2_necrosis_max", &Cell_Parameters::o2_necrosis_max)
+        .def_readwrite("max_necrosis_rate", &Cell_Parameters::max_necrosis_rate)
+        .def_readwrite("necrosis_type", &Cell_Parameters::necrosis_type);
 
     // ---------------------------------------------------------------
     // Cell_Definition -- template used at cell creation time.
@@ -421,6 +572,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def_readwrite("name", &Cell_Definition::name)
         .def_readwrite("type", &Cell_Definition::type)
         .def_readwrite("phenotype", &Cell_Definition::phenotype)
+        .def_readwrite("parameters", &Cell_Definition::parameters)
         .def_readonly("custom_data", &Cell_Definition::custom_data)
         // ---------------------------------------------------------------
         // Python-callable phenotype hooks -- see the trampoline comment
@@ -481,7 +633,9 @@ PYBIND11_MODULE(physicellpy, m)
             [](Cell &c, std::vector<double> pos) { c.assign_position(pos[0], pos[1], pos[2]); })
         .def_property_readonly("velocity", [](Cell &c) { return c.velocity; })
         .def_readwrite("phenotype", &Cell::phenotype)
+        .def_readwrite("parameters", &Cell::parameters)
         .def_readwrite("custom_data", &Cell::custom_data)
+        .def_readwrite("type", &Cell::type)
         .def_readwrite("type_name", &Cell::type_name)
         .def("is_out_of_domain", [](Cell &c) { return c.is_out_of_domain; })
         .def("flag_for_removal", &Cell::flag_for_removal)
@@ -735,11 +889,23 @@ PYBIND11_MODULE(physicellpy, m)
     m.def("run_simulation_step", []() {
         microenvironment.simulate_diffusion_decay(diffusion_dt);
         ((Cell_Container *)microenvironment.agent_container)->update_all_cells(PhysiCell_globals.current_time);
+        {
+            // Backfill Python hooks onto any cells division created this
+            // step -- see sync_cell_hooks_impl()'s comment. No trampolines
+            // run here (mechanics/phenotype updates for this step are
+            // already done above), so re-acquiring is safe and won't
+            // deadlock; it's required because copying py::function values
+            // into the side-table maps touches Python refcounts, and this
+            // whole function runs with the GIL released (call_guard below).
+            py::gil_scoped_acquire gil;
+            sync_cell_hooks_impl();
+        }
         PhysiCell_globals.current_time += diffusion_dt;
     }, py::call_guard<py::gil_scoped_release>(),
-       "Advance the simulation by one diffusion_dt: diffusion/decay, then cell "
-       "mechanics/phenotype update, then current_time += diffusion_dt. Call this "
-       "from a Python loop to actually step the simulation forward.");
+       "Advance the simulation by one diffusion_dt: diffusion/decay, cell "
+       "mechanics/phenotype update, backfill Python hooks onto any new daughter "
+       "cells (see sync_cell_hooks()), then current_time += diffusion_dt. Call "
+       "this from a Python loop to actually step the simulation forward.");
 
     m.def("current_time", []() { return PhysiCell_globals.current_time; },
           "Current simulation time (minutes), as advanced by run_simulation_step()");
@@ -768,18 +934,10 @@ PYBIND11_MODULE(physicellpy, m)
        "appends its own, e.g. pc.save_multicellds(pc.config_folder() + '/output00000001').");
 
     // ---------------------------------------------------------------
-    // SVG snapshots -- resolve a coloring scheme by name rather than
-    // accepting a Python callable. PhysiCell_pathology.h's cell_coloring_
-    // function parameter is a raw C function pointer
-    // (std::vector<std::string> (*)(Cell*)), and the model-specific
-    // functions sample projects normally pass (e.g. main.cpp's
-    // my_coloring_function) live in each project's own custom_modules/
-    // custom.cpp -- there's no generic one to call by default. Routing
-    // Python callables through here would need pybind11/functional.h
-    // plus a std::function call site patched into PhysiCell_pathology.cpp,
-    // which the README already flags as future work (see "What's
-    // deliberately NOT wrapped"). For now, expose PhysiCell's own
-    // general-purpose built-ins (PhysiCell_pathology.h) by name.
+    // SVG snapshots -- coloring scheme resolved by name, either one of
+    // PhysiCell's own built-ins (PhysiCell_pathology.h) or a registered
+    // Python function (see set_svg_coloring_function() below and the
+    // trampoline comment above resolve_cell_coloring_function()).
     // ---------------------------------------------------------------
     // Default is "by_number" (color by cell type), not "live_dead" --
     // matches what most sample projects' own coloring functions do (usually
@@ -795,16 +953,33 @@ PYBIND11_MODULE(physicellpy, m)
                  resolve_cell_coloring_function(cell_coloring), paint_by_density_percentage);
     }, py::arg("filename"), py::arg("cell_coloring") = "by_number", py::arg("z_slice") = 0.0,
        "Write an SVG cross-section snapshot (cells over a substrate density colormap) at the "
-       "current simulation time. cell_coloring picks one of PhysiCell's built-in schemes: "
+       "current simulation time. cell_coloring picks one of PhysiCell's built-in schemes -- "
        "'by_number' (default, colors by cell type), 'live_dead', 'simple', 'cytometry', 'ki67', "
-       "'cycling_quiescent', 'hematoxylin_eosin'. Set pc.svg_options.length_bar etc. beforehand "
-       "to match main.cpp's PhysiCell_SVG_options.length_bar = 200 convention.");
+       "'cycling_quiescent', 'hematoxylin_eosin' -- or 'custom' to use whatever function was "
+       "last passed to set_svg_coloring_function(). Set pc.svg_options.length_bar etc. "
+       "beforehand to match main.cpp's PhysiCell_SVG_options.length_bar = 200 convention.");
 
     m.def("save_svg_legend", [](const std::string &filename, const std::string &cell_coloring) {
         create_plot_legend(filename, resolve_cell_coloring_function(cell_coloring));
     }, py::arg("filename"), py::arg("cell_coloring") = "by_number",
        "Write an SVG legend for the given cell_coloring scheme (see save_svg()), listing every "
        "registered cell type's color.");
+
+    m.def("set_svg_coloring_function", [](py::function f) {
+        g_svg_coloring_function = new py::function(f);
+    }, py::arg("cell_coloring_function"),
+       "Register a Python callable cell_coloring_function(cell) -> [fill, outline, nucleus_fill, "
+       "nucleus_outline] (exactly 4 color strings, e.g. 'rgb(255,0,0)' or 'black') as a custom "
+       "SVG coloring scheme -- the same 4-string convention PhysiCell's own built-in coloring "
+       "functions return. Pass cell_coloring='custom' to save_svg()/save_svg_legend() to use it. "
+       "Only one custom function can be registered at a time; calling this again replaces it. "
+       "If the function raises, or returns something other than 4 strings, that cell falls back "
+       "to 'by_number' coloring for that one call rather than aborting the snapshot.");
+
+    m.def("clear_svg_coloring_function", []() {
+        g_svg_coloring_function = nullptr;
+    }, "Unregister the function set by set_svg_coloring_function(). cell_coloring='custom' "
+       "will raise until a new one is registered.");
 
     // ---------------------------------------------------------------
     // svg_options -- PhysiCell_SVG_options, the same global struct
@@ -880,46 +1055,95 @@ PYBIND11_MODULE(physicellpy, m)
     // simulation where cells actually divide and you're relying on
     // per-definition (not per-cell) hook registration.
     // ---------------------------------------------------------------
-    m.def("sync_cell_hooks", []() {
-        for (Cell *pCell : *all_cells)
-        {
-            auto def_it = cell_definitions_by_type.find(pCell->type);
-            if (def_it == cell_definitions_by_type.end())
-                continue;
-            Cell_Definition *pCD = def_it->second;
-
-            if (pCell->functions.update_phenotype == python_update_phenotype_trampoline &&
-                g_update_phenotype_by_cell.find(pCell) == g_update_phenotype_by_cell.end())
-            {
-                auto cb_it = g_update_phenotype_by_definition.find(pCD);
-                if (cb_it != g_update_phenotype_by_definition.end())
-                    g_update_phenotype_by_cell[pCell] = cb_it->second;
-            }
-            if (pCell->functions.custom_cell_rule == python_custom_cell_rule_trampoline &&
-                g_custom_cell_rule_by_cell.find(pCell) == g_custom_cell_rule_by_cell.end())
-            {
-                auto cb_it = g_custom_cell_rule_by_definition.find(pCD);
-                if (cb_it != g_custom_cell_rule_by_definition.end())
-                    g_custom_cell_rule_by_cell[pCell] = cb_it->second;
-            }
-            if (pCell->functions.contact_function == python_contact_function_trampoline &&
-                g_contact_function_by_cell.find(pCell) == g_contact_function_by_cell.end())
-            {
-                auto cb_it = g_contact_function_by_definition.find(pCD);
-                if (cb_it != g_contact_function_by_definition.end())
-                    g_contact_function_by_cell[pCell] = cb_it->second;
-            }
-        }
-    }, "Backfill Python phenotype hooks (registered via CellDefinition.set_update_phenotype() "
-       "etc.) onto daughter cells created by division since the last call. Division happens "
-       "inside PhysiCell's own C++, not through create_cell(), so it doesn't happen "
-       "automatically -- call this periodically if cells in your simulation divide and you "
-       "rely on per-definition (not per-cell) hook registration.");
+    m.def("sync_cell_hooks", []() { sync_cell_hooks_impl(); },
+       "Backfill Python phenotype hooks (registered via CellDefinition.set_update_phenotype() "
+       "etc.) onto daughter cells created by division since the last call. run_simulation_step() "
+       "already calls this automatically every step, so you normally don't need to call it "
+       "yourself -- kept as a standalone function for callers advancing time some other way.");
 
     m.def("all_cells", []() -> std::vector<Cell*>& {
         return *all_cells;
     }, py::return_value_policy::reference,
        "Access the global list of all cells currently in the simulation");
+
+    // ---------------------------------------------------------------
+    // User_Parameters -- the global <user_parameters> block from the
+    // loaded XML config (PhysiCell's `parameters` object). Exposed so a
+    // Python setup_tissue()-equivalent can read config values the same
+    // way a sample project's own C++ setup_tissue() does, e.g.
+    // parameters.doubles("tumor_radius") -> pc.parameters.doubles("tumor_radius").
+    // Parameters<T> is a C++ template; bind one instantiation per type
+    // PhysiCell's XML parser actually produces (bool/int/double/string).
+    // ---------------------------------------------------------------
+    py::class_<Parameters<bool>>(m, "BoolParameters")
+        .def("__call__", [](Parameters<bool> &p, const std::string &name) { return p(name); })
+        .def("find_index", &Parameters<bool>::find_index);
+    py::class_<Parameters<int>>(m, "IntParameters")
+        .def("__call__", [](Parameters<int> &p, const std::string &name) { return p(name); })
+        .def("find_index", &Parameters<int>::find_index);
+    py::class_<Parameters<double>>(m, "DoubleParameters")
+        .def("__call__", [](Parameters<double> &p, const std::string &name) { return p(name); })
+        .def("find_index", &Parameters<double>::find_index);
+    py::class_<Parameters<std::string>>(m, "StringParameters")
+        .def("__call__", [](Parameters<std::string> &p, const std::string &name) { return p(name); })
+        .def("find_index", &Parameters<std::string>::find_index);
+
+    py::class_<User_Parameters>(m, "UserParameters")
+        .def_readwrite("bools", &User_Parameters::bools)
+        .def_readwrite("ints", &User_Parameters::ints)
+        .def_readwrite("doubles", &User_Parameters::doubles)
+        .def_readwrite("strings", &User_Parameters::strings);
+
+    m.attr("parameters") = py::cast(&parameters, py::return_value_policy::reference);
+
+    m.def("simulate_2D", []() { return default_microenvironment_options.simulate_2D; },
+          "Whether the loaded config's domain is 2D (<use_2D> in <options>) -- "
+          "the Z coordinate should be pinned to 0 when placing cells if so, "
+          "matching every sample project's own setup_tissue().");
+
+    m.def("load_cells_from_pugixml", []() { load_cells_from_pugixml(); },
+          "Place any cells specified by <initial_conditions><cell_positions> in the "
+          "loaded config (e.g. from a CSV file). setup_tissue() already calls this; "
+          "call it directly only if you're writing your own setup_tissue() replacement "
+          "in Python and still want config-driven cell placement layered on top.");
+
+    // ---------------------------------------------------------------
+    // Generic named signal/behavior accessors -- the same functions every
+    // sample project's custom.cpp calls by name (get_single_signal(),
+    // get_single_behavior(), set_single_behavior()), covering hundreds of
+    // built-in names ("cycle entry", "dead", "migration speed", ...) plus
+    // any "custom:<var>" name backed by a cell's custom_data. This is more
+    // useful bound generically than adding bespoke Cycle/Death-rate
+    // bindings for each behavior one at a time -- it's the actual
+    // mechanism PhysiCell's own dictionary-driven rules/hooks use.
+    // Requires setup_signal_behavior_dictionaries() (called by initialize())
+    // to have run first, or every lookup returns -9e9 / silently no-ops.
+    // ---------------------------------------------------------------
+    m.def("get_single_signal", [](Cell *pCell, const std::string &name) {
+        return get_single_signal(pCell, name);
+    }, "Read a named signal's current value for this cell, e.g. "
+       "get_single_signal(cell, 'custom:oncoprotein') or get_single_signal(cell, 'dead').");
+
+    m.def("get_single_behavior", [](Cell *pCell, const std::string &name) {
+        return get_single_behavior(pCell, name);
+    }, "Read a named behavior's current parameter value for this cell, e.g. "
+       "get_single_behavior(cell, 'cycle entry') (the phase-0-to-phase-1 transition rate).");
+
+    m.def("set_single_behavior", [](Cell *pCell, const std::string &name, double value) {
+        set_single_behavior(pCell, name, value);
+    }, "Set a named behavior's parameter value for this cell, e.g. "
+       "set_single_behavior(cell, 'cycle entry', rate) or "
+       "set_single_behavior(cell, 'custom:oncoprotein', p) (writes cell.custom_data['oncoprotein']).");
+
+    m.def("update_cell_and_death_parameters_O2_based",
+          [](Cell *pCell, Phenotype &phenotype, double dt) {
+              update_cell_and_death_parameters_O2_based(pCell, phenotype, dt);
+          },
+          "PhysiCell's standard O2-based update: sets necrosis/apoptosis rates and "
+          "cycle-entry rate from the cell's local oxygen signal. Most sample projects' "
+          "update_phenotype hooks call this first, then layer custom logic on top -- "
+          "same pattern as tumor_cell_phenotype_with_oncoprotein() in the heterogeneity "
+          "sample project.");
 
     // ---------------------------------------------------------------
     // Looking up an already-registered Cell_Definition by name.

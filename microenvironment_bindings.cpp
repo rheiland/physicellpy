@@ -125,6 +125,12 @@ void add_microenvironment_bindings(py::module_ &m)
             return py::make_tuple(make_view(M.mesh.x_coordinates),
                                    make_view(M.mesh.y_coordinates),
                                    make_view(M.mesh.z_coordinates));
+        })
+        .def_property_readonly("bounding_box", [](Microenvironment &M) {
+            // [Xmin, Ymin, Zmin, Xmax, Ymax, Zmax] -- same layout as the C++
+            // member, needed for the same reason sample projects' own
+            // setup_tissue() read it: to place cells across the whole domain.
+            return M.mesh.bounding_box;
         });
 
     // The global microenvironment instance itself, populated by
