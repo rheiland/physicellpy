@@ -1146,6 +1146,143 @@ PYBIND11_MODULE(physicellpy, m)
           "sample project.");
 
     // ---------------------------------------------------------------
+    // Cell behavior rules (core/PhysiCell_rules.h) -- lets Python read and
+    // edit a cell type's Hill-function rules (e.g. "oxygen decreases
+    // apoptosis") at runtime, the same way a sample project's own C++ would
+    // via add_rule()/set_hypothesis_parameters()/set_behavior_parameters().
+    //
+    // setup_cell_rules() (called by initialize()) already loads whatever
+    // <cell_rules> your config points at; read_rules(path) is for loading
+    // an *additional* or *different* CSV afterward without touching the
+    // XML -- e.g. swapping in a hand-edited rules file mid-experiment.
+    // Bound to parse_csv_rules_v3, the current rules-file format (matches
+    // what setup_cell_rules()/export_rules() elsewhere in this module
+    // already use -- see the "(v3 format)" log line at startup).
+    //
+    // Hypothesis_Rule/Hypothesis_Ruleset are held with py::nodelete: both
+    // live inside PhysiCell's own global ruleset registry
+    // (Hypothesis_Ruleset::rules, keyed by cell type in access_ruleset()'s
+    // internal map) and are never owned by Python.
+    // ---------------------------------------------------------------
+    py::class_<Hypothesis_Rule, std::unique_ptr<Hypothesis_Rule, py::nodelete>>(m, "HypothesisRule")
+        .def_readonly("cell_type", &Hypothesis_Rule::cell_type)
+        .def_readonly("behavior", &Hypothesis_Rule::behavior)
+        .def_readwrite("base_value", &Hypothesis_Rule::base_value)
+        .def_readwrite("min_value", &Hypothesis_Rule::min_value)
+        .def_readwrite("max_value", &Hypothesis_Rule::max_value)
+        // Parallel arrays describing each signal this rule responds to --
+        // signals[i]/responses[i]/half_maxes[i]/hill_powers[i]/
+        // applies_to_dead_cells[i] all describe the i-th signal. Exposed
+        // since there's no single-signal *read* accessor in PhysiCell
+        // itself -- reading signals[find_signal(name)] etc. from Python is
+        // the only way to see a rule's current values at all.
+        //
+        // READ-ONLY, and deliberately so, for a sharper reason than "the
+        // C++ API doesn't offer a setter": pybind11/stl.h converts
+        // std::vector<T> by value, so `rule.half_maxes` returns a fresh
+        // Python list copied out of the C++ object, not a live view.
+        // `rule.half_maxes[i] = x` therefore mutates that throwaway copy
+        // and silently does *nothing* to the real rule -- confirmed
+        // directly (looked unchanged after the assignment, no error of any
+        // kind). Making this def_readwrite wouldn't fix that trap either:
+        // item assignment never goes through the property setter at all,
+        // readonly or not -- it would only add a second, inconsistent way
+        // to *replace the whole vector* (`rule.half_maxes = [...]`) while
+        // still silently no-op'ing on indexed writes. Editing values only
+        // ever works through set_half_max()/set_hill_power()/
+        // set_response() below, which call into the real C++ object.
+        .def_readonly("signals", &Hypothesis_Rule::signals)
+        .def_readonly("responses", &Hypothesis_Rule::responses)
+        .def_readonly("half_maxes", &Hypothesis_Rule::half_maxes)
+        .def_readonly("hill_powers", &Hypothesis_Rule::hill_powers)
+        .def_readonly("applies_to_dead_cells", &Hypothesis_Rule::applies_to_dead_cells)
+        .def("find_signal", &Hypothesis_Rule::find_signal,
+             "Index of the given signal name in signals/half_maxes/hill_powers/... "
+             "(-1 if this rule doesn't respond to that signal).")
+        .def("add_signal",
+             py::overload_cast<std::string, double, double, std::string>(&Hypothesis_Rule::add_signal),
+             py::arg("signal"), py::arg("half_max"), py::arg("hill_power"), py::arg("response"))
+        .def("set_half_max", &Hypothesis_Rule::set_half_max)
+        .def("set_hill_power", &Hypothesis_Rule::set_hill_power)
+        .def("set_response", &Hypothesis_Rule::set_response)
+        .def("evaluate", py::overload_cast<Cell*>(&Hypothesis_Rule::evaluate),
+             "Evaluate this rule's current Hill-function response for a live cell "
+             "(reads its own signal values) -- does not apply/write anything.")
+        .def("apply", &Hypothesis_Rule::apply,
+             "Evaluate and immediately write the result into the cell's behavior "
+             "(same as what happens automatically once per rules update).");
+
+    py::class_<Hypothesis_Ruleset, std::unique_ptr<Hypothesis_Ruleset, py::nodelete>>(m, "HypothesisRuleset")
+        .def_readonly("cell_type", &Hypothesis_Ruleset::cell_type)
+        .def_property_readonly("rules", [](Hypothesis_Ruleset &rs) -> std::vector<Hypothesis_Rule*>& {
+            return rs.rules;
+        }, py::return_value_policy::reference_internal)
+        .def("find_behavior", &Hypothesis_Ruleset::find_behavior, py::return_value_policy::reference,
+             "The HypothesisRule governing this behavior for this cell type, or None if "
+             "no rule targets it.");
+
+    m.def("find_ruleset", [](Cell_Definition *pCD) -> Hypothesis_Ruleset* {
+        return find_ruleset(pCD);
+    }, py::return_value_policy::reference,
+       "The HypothesisRuleset for this cell type, or None if it has no rules at all "
+       "(e.g. rules_enabled is false, or no rule in the loaded CSV/XML targets it).");
+
+    m.def("read_rules", [](const std::string &filename) { parse_csv_rules_v3(filename); },
+          py::arg("filename"),
+          "Parse an additional v3-format cell_rules.csv into the live ruleset, on top "
+          "of whatever setup_cell_rules() already loaded from the config's own "
+          "<cell_rules> block. Cell types referenced by name in the file must already "
+          "be registered (i.e. call this after initialize()). WARNING: re-parsing a "
+          "rule that's already present -- same (cell_type, signal, behavior, response) "
+          "-- calls PhysiCell's own exit(-1) directly (PhysiCell_rules.cpp), which "
+          "kills the whole Python process immediately with no exception and no "
+          "traceback -- try/except cannot catch it. If your config's own <cell_rules> "
+          "already points at this same file, don't call read_rules() on it again; use "
+          "find_ruleset()/HypothesisRuleset.find_behavior() to inspect or edit the "
+          "already-loaded rules instead.");
+
+    m.def("add_rule",
+          [](const std::string &cell_type, const std::string &signal, const std::string &behavior,
+             const std::string &response, py::object use_for_dead) {
+              if (use_for_dead.is_none())
+                  add_rule(cell_type, signal, behavior, response);
+              else
+                  add_rule(cell_type, signal, behavior, response, use_for_dead.cast<bool>());
+          }, py::arg("cell_type"), py::arg("signal"), py::arg("behavior"), py::arg("response"),
+             py::arg("use_for_dead") = py::none(),
+          "Add a new rule from Python, e.g. add_rule('villager', 'contact with zombie', "
+          "'transform to zombie', 'increases'). response is 'increases' or 'decreases'. "
+          "WARNING: adding a (cell_type, signal, behavior, response) that already exists "
+          "kills the whole Python process instantly via exit(-1) -- see read_rules()'s "
+          "docstring, same underlying PhysiCell behavior.");
+
+    m.def("set_hypothesis_parameters", &set_hypothesis_parameters,
+          py::arg("cell_type"), py::arg("signal"), py::arg("behavior"),
+          py::arg("half_max"), py::arg("hill_power"),
+          "Set an existing rule's Hill-function half_max/hill_power for the given "
+          "(cell_type, signal, behavior) triple.");
+
+    m.def("set_behavior_parameters",
+          [](const std::string &cell_type, const std::string &behavior,
+             double min_value, py::object base_or_max, py::object max_value) {
+              if (max_value.is_none())
+                  set_behavior_parameters(cell_type, behavior, min_value, base_or_max.cast<double>());
+              else
+                  set_behavior_parameters(cell_type, behavior, min_value,
+                                           base_or_max.cast<double>(), max_value.cast<double>());
+          }, py::arg("cell_type"), py::arg("behavior"), py::arg("min_value"),
+             py::arg("base_or_max_value"), py::arg("max_value") = py::none(),
+          "Set a behavior's (min_value, max_value) -- 3 args -- or "
+          "(min_value, base_value, max_value) -- 4 args, pass max_value too.");
+
+    m.def("set_behavior_base_value", &set_behavior_base_value,
+          py::arg("cell_type"), py::arg("behavior"), py::arg("base_value"));
+    m.def("set_behavior_min_value", &set_behavior_min_value,
+          py::arg("cell_type"), py::arg("behavior"), py::arg("min_value"));
+    m.def("set_behavior_max_value", &set_behavior_max_value,
+          py::arg("cell_type"), py::arg("behavior"), py::arg("max_value"));
+
+    // ---------------------------------------------------------------
     // Looking up an already-registered Cell_Definition by name.
     //
     // After pc.initialize(config_path), every <cell_definition name="...">

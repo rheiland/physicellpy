@@ -10,7 +10,9 @@ name: Build and attach wheels to a GitHub Release
 # Manual trigger only; you choose the release tag each run. If a release
 # with that tag doesn't exist yet, softprops/action-gh-release creates it;
 # if it already exists, this appends/updates the wheel assets on it.
-# Nothing in this workflow has actually been run.
+# Note: re-running against the same tag re-uploads whatever the repo's
+# current pushed state builds -- it does not know about local changes that
+# haven't been committed/pushed yet.
 
 on:
   workflow_dispatch:
@@ -43,7 +45,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: pypa/cibuildwheel@v2.21
+      # v4.2.1 (not v2.21, used below for linux/windows) specifically to
+      # get a Python 3.14 build -- v2.21's build-platforms.toml has no
+      # cp314 entries at all, see build-macos-wheels.yml's comment for the
+      # full investigation (checked several cibuildwheel releases
+      # directly; no released version pins exactly 3.14.6, 4.2.1 is the
+      # latest and pulls 3.14.7).
+      - uses: pypa/cibuildwheel@v4.2.1
+        env:
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-macos-${{ matrix.os }}
