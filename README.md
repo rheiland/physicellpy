@@ -397,23 +397,48 @@ for i in range(200):
 `save_svg`'s `cell_coloring` argument picks one of PhysiCell's built-in
 `PhysiCell_pathology.h` coloring schemes by name -- `"by_number"` (default,
 colors by cell type), `"live_dead"`, `"simple"`, `"cytometry"`, `"ki67"`,
-`"cycling_quiescent"`, `"hematoxylin_eosin"` -- rather than accepting a
-Python callable. `"by_number"` is the default because `"live_dead"` only
+`"cycling_quiescent"`, `"hematoxylin_eosin"` -- or `"custom"` for a
+Python-defined one. `"by_number"` is the default because `"live_dead"` only
 encodes death status: for any config with several cell types, every live
 cell of every type renders identically under `"live_dead"` (confirmed: a
 4-type, 621-cell config produced only 2 distinct fill colors total), which
 looks broken. The model-specific coloring functions sample projects normally
-pass (e.g.
-`main.cpp`'s `my_coloring_function`) live in each project's own
-`custom_modules/custom.cpp`, so there's no generic one to default to.
-Wiring an arbitrary Python callable through is possible with the same
-trampoline-plus-side-table approach used for the phenotype hooks below
-(no need to patch `PhysiCell_pathology.cpp`, contrary to what an earlier
-version of this note claimed) -- just not done yet, since `SVG_plot`/
-`create_plot_legend` call the coloring function from a plain sequential
-loop rather than an OpenMP parallel region, so it's a smaller version of
-the same change without the GIL-release subtlety that made the phenotype
-hooks worth documenting carefully.
+pass (e.g. `main.cpp`'s `my_coloring_function`) live in each project's own
+`custom_modules/custom.cpp`, so there's no generic one to default to --
+`"custom"` is the escape hatch for that case:
+
+```python
+def my_coloring_function(cell):
+    # must return exactly 4 color strings: [fill, outline, nucleus_fill, nucleus_outline]
+    if cell.phenotype.death.dead:
+        return ["black", "black", "black", "black"]
+    return ["rgb(0,255,0)", "rgb(0,255,0)", "rgb(0,100,0)", "rgb(0,100,0)"]
+
+pc.set_svg_coloring_function(my_coloring_function)
+pc.save_svg(f"{folder}/snapshot.svg", cell_coloring="custom")
+```
+
+Only one Python coloring function can be registered at a time (`SVG_plot`
+applies one scheme uniformly across the whole plot, so there's no per-cell
+or per-definition state to key off the way `update_phenotype` etc. have);
+`set_svg_coloring_function()` replaces whatever was registered before.
+`resolve_cell_coloring_function()`'s error if `"custom"` is requested with
+nothing registered, and the trampoline's exception-safe fallback to
+`"by_number"` if your function raises or returns the wrong shape, are both
+covered in `tests/heterogeneity_coloring.py` -- a verified port of the
+`heterogeneity` sample project's own `heterogeneity_coloring_function`,
+deliberately including one of its real bugs (`output[0][0]` in the original
+C++ indexes a *character* of the `"rgb(...)"` string it just built, not a
+numeric channel, so the nucleus color comes out as an oncoprotein-independent
+constant) for exact output parity with the real C++ build. This needed no
+changes to the vendored `PhysiCell_pathology.cpp` -- `SVG_plot`'s
+`cell_coloring_function` parameter is the same raw-C-function-pointer shape
+as the `Cell_Functions` fields the phenotype hooks below wrap, so the same
+trampoline pattern applies directly. It's also simpler than the phenotype
+hooks in one respect: `SVG_plot`/`create_plot_legend` call the coloring
+function from a plain sequential loop, never an OpenMP parallel region, so
+the trampoline never needs its own GIL acquire/release -- the calling
+Python thread already holds the GIL for the whole `save_svg()` call.
 
 ### Fixed bug: cells never moved (no mechanics, no motility) before this
 
@@ -555,12 +580,21 @@ Two things to know before relying on this:
   `create_cell()` -- so the daughter's raw function pointer is correctly
   copied from its parent, but this module's side table (`Cell*` ->
   `py::function`) has no way to know the new cell exists. The trampoline
-  fires for it but silently no-ops. Call `pc.sync_cell_hooks()`
-  periodically (e.g. once per `run_simulation_step()`, or after however
-  many steps you expect divisions) to backfill hooks onto any new cells,
-  looked up from their `Cell_Definition`'s registration -- this only
-  recovers per-definition hooks, not per-cell overrides, since a per-cell
-  override was never anything the definition (or a division) knew about.
+  fires for it but silently no-ops.
+  `run_simulation_step()` calls `sync_cell_hooks()` automatically after
+  every step now, so daughter cells get backfilled with no action needed on
+  your part -- `pc.sync_cell_hooks()` is still exposed standalone for
+  callers advancing time some other way. This used to be a manual,
+  easy-to-forget step, and forgetting it is a severe, silent bug, not a
+  cosmetic one: confirmed on a real 5-day tumor-growth run that without it,
+  daughter cells never got their `update_phenotype` hook re-attached, so an
+  O2-based standard-model hook (proliferation/necrosis regulation) stopped
+  applying to the growing majority of the population born after the first
+  few divisions -- population came out ~2x too large and the necrotic-cell
+  count ~10x too high compared to the equivalent C++ build, purely from
+  unregulated late-generation cells. It only recovers per-definition hooks,
+  not per-cell overrides, since a per-cell override was never anything the
+  definition (or a division) knew about.
 
 ## Driving the simulation loop from Python
 
