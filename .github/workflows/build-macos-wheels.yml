@@ -17,6 +17,20 @@ name: Build macOS wheels
 # cibuildwheel repairs macOS wheels with delocate automatically by default
 # (unlike Windows, where delvewheel needs an explicit opt-in below) -- no
 # CIBW_REPAIR_WHEEL_COMMAND needed here.
+#
+# Pinned to v4.2.1 (up from v2.21, used by every other wheel workflow in
+# this repo) specifically to get a Python 3.14 build. v2.21's own
+# build-platforms.toml has no cp314 entries at all -- checked directly by
+# installing several cibuildwheel releases locally and grepping their
+# resource files -- so cp314-* in CIBW_BUILD below would silently match
+# nothing under v2.21. No released cibuildwheel version pins exactly
+# 3.14.6 either (the macOS arm64 download jumps 3.14.5 -> 3.14.7 between
+# releases); v4.2.1 is the latest available and pulls 3.14.7. Verified the
+# 4.x config schema still has the same `build`/`build-verbosity` keys and
+# macOS repair still defaults to delocate, so this bump shouldn't affect
+# anything else this workflow does. Only this file is bumped -- the other
+# wheel workflows (Linux/Windows/publish-pypi/release-wheels) stay on
+# v2.21 unless/until they need 3.14 too.
 
 on:
   workflow_dispatch:
@@ -54,9 +68,16 @@ jobs:
           python-version: "3.12"
 
       - name: Build wheels
-        uses: pypa/cibuildwheel@v2.21
+        uses: pypa/cibuildwheel@v4.2.1
         env:
           CIBW_BUILD_VERBOSITY: 1
+          # pyproject.toml's [tool.cibuildwheel] build = "cp310-* ... cp313-*"
+          # is shared across every wheel workflow in this repo (Linux/Windows
+          # included) -- overriding it here via CIBW_BUILD (which always
+          # wins over pyproject.toml) adds cp314-* for this macOS job only,
+          # without dragging Linux/Windows into an untested cibuildwheel
+          # major-version bump at the same time.
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
 
       - name: Upload wheels
         uses: actions/upload-artifact@v4
