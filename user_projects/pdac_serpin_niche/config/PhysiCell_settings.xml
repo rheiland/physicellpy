@@ -1,0 +1,1717 @@
+<PhysiCell_settings version="devel-version">
+
+    <domain>
+        <x_min>-350.0</x_min>
+        <x_max>350.0</x_max>
+        <y_min>-350.0</y_min>
+        <y_max>350.0</y_max>
+        <z_min>-10.0</z_min>
+        <z_max>10.0</z_max>
+        <dx>20.0</dx>
+        <dy>20.0</dy>
+        <dz>20.0</dz>
+        <use_2D>true</use_2D>
+    </domain>
+
+    <overall>
+        <max_time units="min">1440</max_time>
+        <time_units>min</time_units>
+        <space_units>micron</space_units>
+        <dt_diffusion units="min">0.01</dt_diffusion>
+        <dt_mechanics units="min">0.1</dt_mechanics>
+        <dt_phenotype units="min">6</dt_phenotype>
+    </overall>
+
+    <parallel>
+        <omp_num_threads>1</omp_num_threads>
+    </parallel>
+
+    <save>
+        <folder>output</folder>
+        <full_data>
+            <interval units="min">60</interval>
+            <enable>true</enable>
+        </full_data>
+        <SVG>
+            <interval units="min">60</interval>
+            <enable>true</enable>
+        </SVG>
+        <legacy_data>
+            <enable>false</enable>
+        </legacy_data>
+    </save>
+
+    <options>
+        <legacy_random_points_on_sphere_in_divide>false</legacy_random_points_on_sphere_in_divide>
+        <virtual_wall_at_domain_edge>true</virtual_wall_at_domain_edge>
+        <disable_automated_spring_adhesions>false</disable_automated_spring_adhesions>
+        <random_seed>0</random_seed>
+    </options>
+
+    <microenvironment_setup>
+        <variable name="oxygen" units="mmHg" ID="0">
+            <physical_parameter_set>
+                <diffusion_coefficient units="micron^2/min">1e5</diffusion_coefficient>
+                <decay_rate units="1/min">0.1</decay_rate>
+            </physical_parameter_set>
+            <initial_condition units="mmHg">38</initial_condition>
+            <Dirichlet_boundary_condition units="mmHg" enabled="true">38</Dirichlet_boundary_condition>
+        </variable>
+        <options>
+            <calculate_gradients>true</calculate_gradients>
+            <track_internalized_substrates_in_each_agent>false</track_internalized_substrates_in_each_agent>
+        </options>
+    </microenvironment_setup>
+
+    <cell_definitions>
+        <cell_definition name="cancer_serpin_neg" ID="0">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">2494.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">498.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.1</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="cancer_serpin_pos" ID="1">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">2494.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">498.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.1</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="CD8_Tcell" ID="2">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">494.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">98.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">3.0</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="CD4_Tcell" ID="3">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">494.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">98.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">3.0</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="Treg" ID="4">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">494.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">98.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">2.5</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="Bcell" ID="5">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">494.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">98.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">2.0</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="macrophage" ID="6">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">4849.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">969.8</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">1.5</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="CAF" ID="7">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">3500.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">700.0</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.1</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>true</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="endothelial" ID="8">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">1400.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">280.0</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.0</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>false</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+            </custom_data>
+        </cell_definition>
+        <cell_definition name="fibrin_ecm" ID="9">
+            <phenotype>
+                <cycle code="5" name="live">
+                    <phase_transition_rates units="1/min">
+                        <rate start_index="0" end_index="0" fixed_duration="false">0.0</rate>
+                    </phase_transition_rates>
+                </cycle>
+                <death>
+                    <model code="100" name="apoptosis">
+                        <death_rate units="1/min">5.31667e-05</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">516</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">0.05</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">0</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">1.66667e-02</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">5.83333e-03</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                    <model code="101" name="necrosis">
+                        <death_rate units="1/min">0.0</death_rate>
+                        <phase_durations units="min">
+                            <duration index="0" fixed_duration="true">0</duration>
+                            <duration index="1" fixed_duration="true">86400</duration>
+                        </phase_durations>
+                        <parameters>
+                            <unlysed_fluid_change_rate units="1/min">1.11667e-2</unlysed_fluid_change_rate>
+                            <lysed_fluid_change_rate units="1/min">8.33333e-4</lysed_fluid_change_rate>
+                            <cytoplasmic_biomass_change_rate units="1/min">5.33333e-5</cytoplasmic_biomass_change_rate>
+                            <nuclear_biomass_change_rate units="1/min">2.16667e-3</nuclear_biomass_change_rate>
+                            <calcification_rate units="1/min">0</calcification_rate>
+                            <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                        </parameters>
+                    </model>
+                </death>
+                <volume>
+                    <total units="micron^3">1.0</total>
+                    <fluid_fraction units="dimensionless">0.75</fluid_fraction>
+                    <nuclear units="micron^3">0.2</nuclear>
+                    <fluid_change_rate units="1/min">0.05</fluid_change_rate>
+                    <cytoplasmic_biomass_change_rate units="1/min">0.0045</cytoplasmic_biomass_change_rate>
+                    <nuclear_biomass_change_rate units="1/min">0.0055</nuclear_biomass_change_rate>
+                    <calcified_fraction units="dimensionless">0</calcified_fraction>
+                    <calcification_rate units="1/min">0</calcification_rate>
+                    <relative_rupture_volume units="dimensionless">2.0</relative_rupture_volume>
+                </volume>
+                <mechanics>
+                    <cell_cell_adhesion_strength units="micron/min">0.4</cell_cell_adhesion_strength>
+                    <cell_cell_repulsion_strength units="micron/min">10.0</cell_cell_repulsion_strength>
+                    <relative_maximum_adhesion_distance units="dimensionless">1.25</relative_maximum_adhesion_distance>
+                    <cell_adhesion_affinities>
+                        <cell_adhesion_affinity name="cancer_serpin_neg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="cancer_serpin_pos">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD8_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CD4_Tcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Treg">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="Bcell">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="macrophage">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="CAF">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="endothelial">1</cell_adhesion_affinity>
+                        <cell_adhesion_affinity name="fibrin_ecm">1</cell_adhesion_affinity>
+                    </cell_adhesion_affinities>
+                    <options>
+                        <set_relative_equilibrium_distance enabled="false" units="dimensionless">1.8</set_relative_equilibrium_distance>
+                        <set_absolute_equilibrium_distance enabled="false" units="micron">15.12</set_absolute_equilibrium_distance>
+                    </options>
+                    <attachment_elastic_constant units="1/min">0.01</attachment_elastic_constant>
+                    <attachment_rate units="1/min">0.0</attachment_rate>
+                    <detachment_rate units="1/min">0.0</detachment_rate>
+                    <maximum_number_of_attachments>12</maximum_number_of_attachments>
+                </mechanics>
+                <motility>
+                    <speed units="micron/min">0.0</speed>
+                    <persistence_time units="min">5</persistence_time>
+                    <migration_bias units="dimensionless">0.0</migration_bias>
+                    <options>
+                        <enabled>false</enabled>
+                        <use_2D>true</use_2D>
+                        <chemotaxis>
+                            <enabled>false</enabled>
+                            <substrate>oxygen</substrate>
+                            <direction>1</direction>
+                        </chemotaxis>
+                    </options>
+                </motility>
+                <secretion>
+                    <substrate name="oxygen">
+                        <secretion_rate units="1/min">0</secretion_rate>
+                        <secretion_target units="substrate density">1</secretion_target>
+                        <uptake_rate units="1/min">0</uptake_rate>
+                        <net_export_rate units="total substrate/min">0</net_export_rate>
+                    </substrate>
+                </secretion>
+                <cell_interactions>
+                    <apoptotic_phagocytosis_rate units="1/min">0</apoptotic_phagocytosis_rate>
+                    <necrotic_phagocytosis_rate units="1/min">0</necrotic_phagocytosis_rate>
+                    <other_dead_phagocytosis_rate units="1/min">0</other_dead_phagocytosis_rate>
+                    <live_phagocytosis_rates>
+                        <phagocytosis_rate name="cancer_serpin_neg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="cancer_serpin_pos" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD8_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CD4_Tcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Treg" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="Bcell" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="macrophage" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="CAF" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="endothelial" units="1/min">0</phagocytosis_rate>
+                        <phagocytosis_rate name="fibrin_ecm" units="1/min">0</phagocytosis_rate>
+                    </live_phagocytosis_rates>
+                    <attack_rates>
+                        <attack_rate name="cancer_serpin_neg" units="1/min">0</attack_rate>
+                        <attack_rate name="cancer_serpin_pos" units="1/min">0</attack_rate>
+                        <attack_rate name="CD8_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="CD4_Tcell" units="1/min">0</attack_rate>
+                        <attack_rate name="Treg" units="1/min">0</attack_rate>
+                        <attack_rate name="Bcell" units="1/min">0</attack_rate>
+                        <attack_rate name="macrophage" units="1/min">0</attack_rate>
+                        <attack_rate name="CAF" units="1/min">0</attack_rate>
+                        <attack_rate name="endothelial" units="1/min">0</attack_rate>
+                        <attack_rate name="fibrin_ecm" units="1/min">0</attack_rate>
+                    </attack_rates>
+                    <attack_damage_rate units="1/min">0</attack_damage_rate>
+                    <attack_duration units="min">0.1</attack_duration>
+                    <fusion_rates>
+                        <fusion_rate name="cancer_serpin_neg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="cancer_serpin_pos" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD8_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CD4_Tcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Treg" units="1/min">0</fusion_rate>
+                        <fusion_rate name="Bcell" units="1/min">0</fusion_rate>
+                        <fusion_rate name="macrophage" units="1/min">0</fusion_rate>
+                        <fusion_rate name="CAF" units="1/min">0</fusion_rate>
+                        <fusion_rate name="endothelial" units="1/min">0</fusion_rate>
+                        <fusion_rate name="fibrin_ecm" units="1/min">0</fusion_rate>
+                    </fusion_rates>
+                </cell_interactions>
+                <cell_transformations>
+                    <transformation_rates>
+                        <transformation_rate name="cancer_serpin_neg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="cancer_serpin_pos" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD8_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CD4_Tcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Treg" units="1/min">0</transformation_rate>
+                        <transformation_rate name="Bcell" units="1/min">0</transformation_rate>
+                        <transformation_rate name="macrophage" units="1/min">0</transformation_rate>
+                        <transformation_rate name="CAF" units="1/min">0</transformation_rate>
+                        <transformation_rate name="endothelial" units="1/min">0</transformation_rate>
+                        <transformation_rate name="fibrin_ecm" units="1/min">0</transformation_rate>
+                    </transformation_rates>
+                </cell_transformations>
+                <cell_integrity>
+                    <damage_rate units="1/min">0.0</damage_rate>
+                    <damage_repair_rate units="1/min">0.0</damage_repair_rate>
+                </cell_integrity>
+            </phenotype>
+            <custom_data>
+                <fibre_stuck_threshold units="dimensionless">0.05</fibre_stuck_threshold>
+                <fibre_length units="dimensionless">25.0</fibre_length>
+                <length_normdist_sd units="dimensionless">5.0</length_normdist_sd>
+                <fibre_radius units="dimensionless">1.5</fibre_radius>
+                <anisotropic_fibres units="dimensionless">0.0</anisotropic_fibres>
+                <fibre_angle units="dimensionless">0.0</fibre_angle>
+                <angle_normdist_sd units="dimensionless">0.0</angle_normdist_sd>
+            </custom_data>
+        </cell_definition>
+
+    </cell_definitions>
+
+    <initial_conditions>
+        <cell_positions type="csv" enabled="true">
+            <folder>./config</folder>
+            <filename>cells.csv</filename>
+        </cell_positions>
+    </initial_conditions>
+
+    <cell_rules>
+        <rulesets>
+            <ruleset protocol="CBHG" version="3.0" format="csv" enabled="true">
+                <folder>./config</folder>
+                <filename>cell_rules.csv</filename>
+            </ruleset>
+        </rulesets>
+        <settings />
+    </cell_rules>
+
+    <user_parameters>
+        <random_seed type="int" units="none" description="">0</random_seed>
+    </user_parameters>
+
+</PhysiCell_settings>

@@ -1,0 +1,3 @@
+macrophage,contact with fibrin_ecm,decreases,migration speed,0.1,1,4,0
+CD8_Tcell,contact with fibrin_ecm,decreases,migration speed,0.5,1,4,0
+CD8_Tcell,contact with macrophage,increases,migration speed,6.0,1,4,0
