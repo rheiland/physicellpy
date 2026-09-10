@@ -60,6 +60,8 @@ using namespace BioFVM;
 
 // declared in microenvironment_bindings.cpp
 void add_microenvironment_bindings(py::module_ &m);
+// declared in physimess_bindings.cpp
+void add_physimess_bindings(py::module_ &m);
 
 // ---------------------------------------------------------------
 // Python-callable SVG coloring function -- lets save_svg()/save_svg_legend()
@@ -632,6 +634,14 @@ PYBIND11_MODULE(physicellpy, m)
             [](Cell &c) { return c.position; },
             [](Cell &c, std::vector<double> pos) { c.assign_position(pos[0], pos[1], pos[2]); })
         .def_property_readonly("velocity", [](Cell &c) { return c.velocity; })
+        // Only these two Cell_State fields are exposed -- added for
+        // PhysiMeSS (fibre orientation, cell-fibre contact pressure), not
+        // a general State binding. attached_cells/spring_attachments/
+        // neighbors/attacked_by (all std::vector<Cell*>) are left alone.
+        .def_property("orientation",
+            [](Cell &c) { return c.state.orientation; },
+            [](Cell &c, std::vector<double> o) { c.state.orientation = o; })
+        .def_property_readonly("simple_pressure", [](Cell &c) { return c.state.simple_pressure; })
         .def_readwrite("phenotype", &Cell::phenotype)
         .def_readwrite("parameters", &Cell::parameters)
         .def_readwrite("custom_data", &Cell::custom_data)
@@ -914,7 +924,14 @@ PYBIND11_MODULE(physicellpy, m)
           "Simulation end time (minutes) from the loaded config's <max_time>");
 
     m.def("diffusion_dt", []() { return diffusion_dt; },
-          "Diffusion/mechanics time step (minutes) from the loaded config");
+          "Diffusion time step (minutes) from the loaded config's <dt_diffusion>");
+
+    m.def("mechanics_dt", []() { return mechanics_dt; },
+          "Mechanics time step (minutes) from the loaded config's <dt_mechanics> -- "
+          "a distinct value from diffusion_dt(). Needed for pc.physimess_mechanics(dt), "
+          "which expects the same dt PhysiCell's own main.cpp passes it "
+          "(PhysiMeSS.cpp self-gates on this value, same pattern update_all_cells() "
+          "uses internally for its own mechanics/phenotype timing).");
 
     // ---------------------------------------------------------------
     // save_multicellds(filename_base) -- MultiCellDS v2 snapshot.
@@ -1346,4 +1363,9 @@ PYBIND11_MODULE(physicellpy, m)
     }, "Register a CellDefinition built via pc.CellDefinition(other_def) so it becomes "
        "findable via find_cell_definition() and appears in cell_type_names(). "
        "Set a unique .name (and .type, e.g. len(pc.cell_type_names())) first.");
+
+    // Registered last, deliberately: PhysiMeSS_Fibre/PhysiMeSS_Cell derive from
+    // Cell in pybind11's type system too (py::class_<Derived, Cell, ...>), so
+    // Cell's own py::class_<> above must already exist when this runs.
+    add_physimess_bindings(m);
 }

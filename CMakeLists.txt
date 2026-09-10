@@ -67,9 +67,14 @@ set(PHYSICELL_ROOT "${CMAKE_SOURCE_DIR}/PhysiCell-development" CACHE PATH "Physi
 # -undefined dynamic_lookup, so the missing symbol only surfaces as a
 # dlopen() error at `import` time. If you see a "symbol not found in
 # flat namespace" ImportError, this glob is the first thing to check.
-file(GLOB CORE_SOURCES    "${PHYSICELL_ROOT}/core/*.cpp")
-file(GLOB BIOFVM_SOURCES  "${PHYSICELL_ROOT}/BioFVM/*.cpp")
-file(GLOB MODULES_SOURCES "${PHYSICELL_ROOT}/modules/*.cpp")
+file(GLOB CORE_SOURCES     "${PHYSICELL_ROOT}/core/*.cpp")
+file(GLOB BIOFVM_SOURCES   "${PHYSICELL_ROOT}/BioFVM/*.cpp")
+file(GLOB MODULES_SOURCES  "${PHYSICELL_ROOT}/modules/*.cpp")
+# PhysiMeSS: ECM-fibre-as-agent addon (addons/PhysiMeSS/), not part of
+# /core|/BioFVM|/modules and not built by default -- bundled into the same
+# physicell_core static lib below rather than a separate target, since
+# nothing else here needs PhysiMeSS optional/toggleable.
+file(GLOB PHYSIMESS_SOURCES "${PHYSICELL_ROOT}/addons/PhysiMeSS/*.cpp")
 
 # PhysiCell_digital_cell_line.cpp is legacy/dead code: it has a build rule
 # in PhysiCell's own upstream Makefile, but is deliberately left out of
@@ -81,7 +86,7 @@ file(GLOB MODULES_SOURCES "${PHYSICELL_ROOT}/modules/*.cpp")
 # archive) until it hit a hard "multiple definition" link error on Linux.
 list(REMOVE_ITEM CORE_SOURCES "${PHYSICELL_ROOT}/core/PhysiCell_digital_cell_line.cpp")
 
-add_library(physicell_core STATIC ${CORE_SOURCES} ${BIOFVM_SOURCES} ${MODULES_SOURCES})
+add_library(physicell_core STATIC ${CORE_SOURCES} ${BIOFVM_SOURCES} ${MODULES_SOURCES} ${PHYSIMESS_SOURCES})
 # physicell_core is a static lib linked into physicellpy, a shared object
 # (the Python extension module) -- on Linux, linking a non-PIC static lib
 # into a shared object fails at link time ("relocation R_X86_64_32 ...
@@ -96,6 +101,7 @@ target_include_directories(physicell_core PUBLIC
     "${PHYSICELL_ROOT}/core"
     "${PHYSICELL_ROOT}/BioFVM"
     "${PHYSICELL_ROOT}/modules"
+    "${PHYSICELL_ROOT}/addons/PhysiMeSS"
 )
 # PhysiCell uses OpenMP internally for the mechanics/diffusion loops.
 #
@@ -142,7 +148,7 @@ target_link_libraries(physicell_core PUBLIC OpenMP::OpenMP_CXX)
 set(PYBIND11_FINDPYTHON ON)
 find_package(pybind11 CONFIG REQUIRED)   # pip install pybind11[global], or use FetchContent
 
-pybind11_add_module(physicellpy physicell_bindings.cpp microenvironment_bindings.cpp)
+pybind11_add_module(physicellpy physicell_bindings.cpp microenvironment_bindings.cpp physimess_bindings.cpp)
 target_link_libraries(physicellpy PRIVATE physicell_core)
 
 # pybind11_add_module links with -undefined,dynamic_lookup on macOS by
