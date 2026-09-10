@@ -431,8 +431,19 @@ PYBIND11_MODULE(physicellpy, m)
         .def_readwrite("uptake_rates", &Secretion::uptake_rates)
         .def_readwrite("saturation_densities", &Secretion::saturation_densities)
         .def_readwrite("net_export_rates", &Secretion::net_export_rates)
-        .def("advance", &Secretion::advance,
-             "Advance secretion/uptake for one cell by dt against its local voxel")
+        // Secretion::advance's real signature takes Basic_Agent* (Cell's
+        // base class), not Cell* -- Basic_Agent isn't registered as a
+        // pybind class of its own (see the Cell binding's own comment on
+        // this), so pybind11 can't find a caster from a Python Cell to a
+        // Basic_Agent argument if bound directly via &Secretion::advance.
+        // A lambda taking Cell& sidesteps that: the &c -> Basic_Agent*
+        // conversion happens in C++ (valid, since Cell publicly derives
+        // from Basic_Agent), never crossing back through pybind's type
+        // system.
+        .def("advance", [](Secretion &s, Cell &c, Phenotype &phenotype, double dt) {
+            s.advance(&c, phenotype, dt);
+        }, py::arg("cell"), py::arg("phenotype"), py::arg("dt"),
+           "Advance secretion/uptake for one cell by dt against its local voxel")
         .def("set_all_secretion_to_zero", &Secretion::set_all_secretion_to_zero)
         .def("set_all_uptake_to_zero", &Secretion::set_all_uptake_to_zero)
         .def("scale_all_secretion_by_factor", &Secretion::scale_all_secretion_by_factor)
@@ -652,6 +663,13 @@ PYBIND11_MODULE(physicellpy, m)
         .def("flag_for_division", &Cell::flag_for_division)
         .def("update_position", [](Cell &c, double dt) { c.update_position(dt); })
         .def("set_total_volume", &Cell::set_total_volume)
+        // Cell inherits this from Basic_Agent (BioFVM_basic_agent.h) rather
+        // than declaring its own override -- bindable directly via the
+        // base-class member pointer since Cell publicly derives from it,
+        // with no need to register Basic_Agent as a pybind class of its
+        // own. Must be called after any change to a cell's volume or
+        // secretion/uptake rates, per that header's own comment.
+        .def("set_internal_uptake_constants", &Basic_Agent::set_internal_uptake_constants)
         .def("nearest_density_vector", [](Cell &c) -> py::array_t<double> {
             // Cell inherits Basic_Agent::nearest_density_vector(), which
             // returns the density_vector() of the voxel the cell currently

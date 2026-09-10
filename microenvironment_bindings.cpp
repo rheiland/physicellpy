@@ -56,6 +56,17 @@ void add_microenvironment_bindings(py::module_ &m)
 {
     py::class_<Microenvironment>(m, "Microenvironment")
         .def("find_density_index", &Microenvironment::find_density_index)
+        // Same call run_simulation_step() makes internally every step --
+        // exposed directly too, for scripts that need diffusion/decay
+        // without the mechanics/phenotype update that call also does (e.g.
+        // pre-conditioning a microenvironment's substrate fields before
+        // any cells are actually simulated). No Python callbacks run
+        // inside this call (unlike update_all_cells()), so releasing the
+        // GIL here is a pure performance win, not a deadlock-avoidance
+        // requirement.
+        .def("simulate_diffusion_decay", &Microenvironment::simulate_diffusion_decay,
+             py::arg("dt"), py::call_guard<py::gil_scoped_release>(),
+             "Advance substrate diffusion/decay by dt, without touching any cells")
         .def("density_name", [](Microenvironment &M, int i) { return M.density_names[i]; })
         .def_property_readonly("number_of_densities",
             [](Microenvironment &M) { return M.number_of_densities(); })
