@@ -55,7 +55,9 @@ using namespace BioFVM;
 void add_microenvironment_bindings(py::module_ &m)
 {
     py::class_<Microenvironment>(m, "Microenvironment")
-        .def("find_density_index", &Microenvironment::find_density_index)
+        .def("find_density_index", &Microenvironment::find_density_index,
+             "Index of the named substrate (as registered in the config's "
+             "<microenvironment_setup>), or -1 if no substrate has this name")
         // Same call run_simulation_step() makes internally every step --
         // exposed directly too, for scripts that need diffusion/decay
         // without the mechanics/phenotype update that call also does (e.g.
@@ -67,11 +69,14 @@ void add_microenvironment_bindings(py::module_ &m)
         .def("simulate_diffusion_decay", &Microenvironment::simulate_diffusion_decay,
              py::arg("dt"), py::call_guard<py::gil_scoped_release>(),
              "Advance substrate diffusion/decay by dt, without touching any cells")
-        .def("density_name", [](Microenvironment &M, int i) { return M.density_names[i]; })
+        .def("density_name", [](Microenvironment &M, int i) { return M.density_names[i]; },
+             "Name of the substrate at this index")
         .def_property_readonly("number_of_densities",
-            [](Microenvironment &M) { return M.number_of_densities(); })
+            [](Microenvironment &M) { return M.number_of_densities(); },
+            "Number of diffusible substrates registered in the microenvironment")
         .def_property_readonly("number_of_voxels",
-            [](Microenvironment &M) { return M.number_of_voxels(); })
+            [](Microenvironment &M) { return M.number_of_voxels(); },
+            "Total number of mesh voxels")
 
         // ---- (a) per-voxel view: TRUE zero-copy ----
         // One voxel's density_vector(i) is a single contiguous
@@ -115,7 +120,7 @@ void add_microenvironment_bindings(py::module_ &m)
             for (size_t i = 0; i < n; i++)
                 buf(i) = M.density_vector(i)[s];
             return out;
-        })
+        }, "Copy of one substrate's concentration across every voxel, looked up by name")
 
         // ---- voxel centers, for reshaping the flat field above into
         // an (x, y, z) grid on the Python side if the mesh is Cartesian ----
@@ -123,7 +128,8 @@ void add_microenvironment_bindings(py::module_ &m)
             return std::make_tuple(M.mesh.x_coordinates.size(),
                                     M.mesh.y_coordinates.size(),
                                     M.mesh.z_coordinates.size());
-        })
+        }, "(nx, ny, nz) voxel counts along each axis, for reshaping a flat "
+           "substrate_field() array back into a grid")
         .def_property_readonly("mesh_axes", [](Microenvironment &M) {
             // zero-copy views of the axis coordinate vectors themselves --
             // these ARE stored as single contiguous vectors, so (a)'s
@@ -136,13 +142,13 @@ void add_microenvironment_bindings(py::module_ &m)
             return py::make_tuple(make_view(M.mesh.x_coordinates),
                                    make_view(M.mesh.y_coordinates),
                                    make_view(M.mesh.z_coordinates));
-        })
+        }, "(x_coords, y_coords, z_coords) voxel-center coordinate arrays, one per axis")
         .def_property_readonly("bounding_box", [](Microenvironment &M) {
             // [Xmin, Ymin, Zmin, Xmax, Ymax, Zmax] -- same layout as the C++
             // member, needed for the same reason sample projects' own
             // setup_tissue() read it: to place cells across the whole domain.
             return M.mesh.bounding_box;
-        });
+        }, "[Xmin, Ymin, Zmin, Xmax, Ymax, Zmax] extent of the simulation domain");
 
     // The global microenvironment instance itself, populated by
     // pc.initialize(config_path). Exposed so Python can immediately do

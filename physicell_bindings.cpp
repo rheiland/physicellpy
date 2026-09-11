@@ -328,7 +328,17 @@ static void sync_cell_hooks_impl()
 
 PYBIND11_MODULE(physicellpy, m)
 {
-    m.doc() = "pybind11 bindings for PhysiCell core classes";
+    m.doc() = "pybind11 bindings for PhysiCell, a physics-based multicellular "
+              "simulator. Cell/CellDefinition/Phenotype and its sub-objects "
+              "(Volume, Mechanics, Motility, Death, Secretion, CellInteractions, "
+              "CellTransformations, CellIntegrity) implement the behavior "
+              "grammar described in Johnson, Bergman, et al., 'Human "
+              "interpretable grammar encodes multicellular systems biology "
+              "models to democratize virtual cell laboratories' (Cell, Volume "
+              "188) -- see doc/Cell_grammar_supp.pdf in the source repository "
+              "for the full reference-parameter tables cited in these classes' "
+              "docstrings. Start with initialize(), then create_cell()/"
+              "setup_tissue() and run_simulation_step().";
 
     add_microenvironment_bindings(m);
 
@@ -340,33 +350,43 @@ PYBIND11_MODULE(physicellpy, m)
     py::class_<Custom_Cell_Data>(m, "CustomCellData")
         .def("__getitem__", [](Custom_Cell_Data &d, const std::string &name) {
             return d[name];   // Custom_Cell_Data already overloads operator[](string)
-        })
+        }, "Value of the named custom variable -- the grammar's 'custom:X' signal "
+           "(Cell_grammar_supp.pdf, List of signal terms)")
         .def("__setitem__", [](Custom_Cell_Data &d, const std::string &name, double v) {
             d[name] = v;
-        })
+        }, "Set the named custom variable's value")
         .def("__contains__", [](Custom_Cell_Data &d, const std::string &name) {
             return d.find_variable_index(name) >= 0;
-        })
+        }, "Whether a custom variable with this name is defined (supports Python's `in`)")
         .def("variables", [](Custom_Cell_Data &d) {
             std::vector<std::string> names;
             for (auto &var : d.variables) names.push_back(var.name);
             return names;
-        });
+        }, "List the names of every custom variable defined on this cell/definition");
 
     // ---------------------------------------------------------------
     // Volume  (sub-object of Phenotype)
     // ---------------------------------------------------------------
     py::class_<Volume>(m, "Volume")
-        .def_readwrite("total", &Volume::total)
-        .def_readwrite("nuclear", &Volume::nuclear)
-        .def_readwrite("cytoplasmic", &Volume::cytoplasmic)
-        .def_readwrite("fluid_fraction", &Volume::fluid_fraction)
-        .def_readwrite("target_solid_cytoplasmic", &Volume::target_solid_cytoplasmic)
-        .def_readwrite("target_solid_nuclear", &Volume::target_solid_nuclear)
-        .def_readwrite("cytoplasmic_biomass_change_rate", &Volume::cytoplasmic_biomass_change_rate)
-        .def_readwrite("nuclear_biomass_change_rate", &Volume::nuclear_biomass_change_rate)
-        .def("divide", &Volume::divide)
-        .def("multiply_by_ratio", &Volume::multiply_by_ratio);
+        .def_readwrite("total", &Volume::total,
+             "Total cell volume (micron^3) -- the grammar's 'volume' signal "
+             "(Cell_grammar_supp.pdf, List of signal terms)")
+        .def_readwrite("nuclear", &Volume::nuclear, "Nuclear volume (micron^3)")
+        .def_readwrite("cytoplasmic", &Volume::cytoplasmic, "Cytoplasmic volume (micron^3)")
+        .def_readwrite("fluid_fraction", &Volume::fluid_fraction,
+             "Fraction of total volume that is fluid (dimensionless, 0-1)")
+        .def_readwrite("target_solid_cytoplasmic", &Volume::target_solid_cytoplasmic,
+             "Target solid cytoplasmic volume (micron^3) the cell grows/shrinks toward")
+        .def_readwrite("target_solid_nuclear", &Volume::target_solid_nuclear,
+             "Target solid nuclear volume (micron^3) the cell grows/shrinks toward")
+        .def_readwrite("cytoplasmic_biomass_change_rate", &Volume::cytoplasmic_biomass_change_rate,
+             "Rate (1/min) the cytoplasmic solid volume relaxes toward its target")
+        .def_readwrite("nuclear_biomass_change_rate", &Volume::nuclear_biomass_change_rate,
+             "Rate (1/min) the nuclear solid volume relaxes toward its target")
+        .def("divide", &Volume::divide,
+             "Halve every volume component -- called on both daughter cells at division")
+        .def("multiply_by_ratio", &Volume::multiply_by_ratio,
+             "Scale every volume component by a common factor");
 
     // ---------------------------------------------------------------
     // Geometry  (sub-object of Phenotype) -- cell radius etc., needed by
@@ -382,21 +402,44 @@ PYBIND11_MODULE(physicellpy, m)
     // Mechanics
     // ---------------------------------------------------------------
     py::class_<Mechanics>(m, "Mechanics")
-        .def_readwrite("cell_cell_adhesion_strength", &Mechanics::cell_cell_adhesion_strength)
-        .def_readwrite("cell_cell_repulsion_strength", &Mechanics::cell_cell_repulsion_strength)
-        .def_readwrite("relative_maximum_adhesion_distance", &Mechanics::relative_maximum_adhesion_distance)
-        .def_readwrite("cell_BM_adhesion_strength", &Mechanics::cell_BM_adhesion_strength)
-        .def_readwrite("cell_BM_repulsion_strength", &Mechanics::cell_BM_repulsion_strength);
+        .def_readwrite("cell_cell_adhesion_strength", &Mechanics::cell_cell_adhesion_strength,
+             "Cell-cell adhesion coefficient alpha_i (micron/min) -- the grammar's "
+             "'cell-cell adhesion' behavior; reference value 0.4 micron/min "
+             "(Cell_grammar_supp.pdf, Cell-cell adhesion and repulsion terms)")
+        .def_readwrite("cell_cell_repulsion_strength", &Mechanics::cell_cell_repulsion_strength,
+             "Cell-cell repulsion coefficient beta_i (micron/min) -- the grammar's "
+             "'cell-cell repulsion' behavior, resisting deformation/overlap; "
+             "reference value 10 micron/min")
+        .def_readwrite("relative_maximum_adhesion_distance", &Mechanics::relative_maximum_adhesion_distance,
+             "Maximum adhesion interaction distance R_A,i / R_i, as a multiple of "
+             "the cell's own radius -- the grammar's 'relative maximum adhesion "
+             "distance' behavior; reference value 1.25 (sometimes increased to 1.5)")
+        .def_readwrite("cell_BM_adhesion_strength", &Mechanics::cell_BM_adhesion_strength,
+             "Cell-basement-membrane adhesion strength -- grammar symbol reserved "
+             "for future reference models (Cell_grammar_supp.pdf, Other terms)")
+        .def_readwrite("cell_BM_repulsion_strength", &Mechanics::cell_BM_repulsion_strength,
+             "Cell-basement-membrane repulsion strength -- grammar symbol reserved "
+             "for future reference models (Cell_grammar_supp.pdf, Other terms)");
 
     // ---------------------------------------------------------------
     // Motility
     // ---------------------------------------------------------------
     py::class_<Motility>(m, "Motility")
-        .def_readwrite("is_motile", &Motility::is_motile)
-        .def_readwrite("persistence_time", &Motility::persistence_time)
-        .def_readwrite("migration_speed", &Motility::migration_speed)
-        .def_readwrite("migration_bias", &Motility::migration_bias)
-        .def_readwrite("migration_bias_direction", &Motility::migration_bias_direction);
+        .def_readwrite("is_motile", &Motility::is_motile,
+             "Whether this cell moves at all (<motility><options><enabled> in the config)")
+        .def_readwrite("persistence_time", &Motility::persistence_time,
+             "Migration persistence time T_persist (min) -- mean time between "
+             "re-randomizing the motility direction; reference value 5 min "
+             "(Cell_grammar_supp.pdf, Migration terms)")
+        .def_readwrite("migration_speed", &Motility::migration_speed,
+             "Migration speed s (micron/min) -- the grammar's 'migration speed' "
+             "behavior; reference value 1 micron/min")
+        .def_readwrite("migration_bias", &Motility::migration_bias,
+             "Migration bias b in [0,1] -- 0 is unbiased (Brownian) motion, 1 is "
+             "fully directed along migration_bias_direction; reference value 0.5")
+        .def_readwrite("migration_bias_direction", &Motility::migration_bias_direction,
+             "Unit vector d_bias the cell's motility is biased toward (e.g. a "
+             "chemotactic gradient direction)");
 
     // ---------------------------------------------------------------
     // Death (very stripped-down -- Death actually holds a vector of
@@ -413,9 +456,18 @@ PYBIND11_MODULE(physicellpy, m)
     // model has fired); less safe for reversing an actual death event.
     // ---------------------------------------------------------------
     py::class_<Death>(m, "Death")
-        .def("check_for_death", &Death::check_for_death)
-        .def("trigger_death", &Death::trigger_death)
-        .def_readwrite("dead", &Death::dead);
+        .def("check_for_death", &Death::check_for_death,
+             "Stochastically test every registered death model's rate (e.g. "
+             "apoptosis d_A, necrosis d_N -- Cell_grammar_supp.pdf, Death terms) "
+             "against dt and trigger one if it fires; returns True if this call "
+             "triggered a death")
+        .def("trigger_death", &Death::trigger_death,
+             "Force this cell into the given death model index immediately "
+             "(bypassing the stochastic rate check); see the note above on why "
+             "this doesn't cleanly reverse")
+        .def_readwrite("dead", &Death::dead,
+             "Whether the cell is dead -- the grammar's 'dead' signal. Also see "
+             "the 'apoptotic'/'necrotic' signals for which death model fired");
 
     // ---------------------------------------------------------------
     // Secretion -- per-substrate secretion/uptake/saturation/export rates.
@@ -427,10 +479,22 @@ PYBIND11_MODULE(physicellpy, m)
     // via Microenvironment::find_density_index as an earlier draft did.
     // ---------------------------------------------------------------
     py::class_<Secretion>(m, "Secretion")
-        .def_readwrite("secretion_rates", &Secretion::secretion_rates)
-        .def_readwrite("uptake_rates", &Secretion::uptake_rates)
-        .def_readwrite("saturation_densities", &Secretion::saturation_densities)
-        .def_readwrite("net_export_rates", &Secretion::net_export_rates)
+        .def_readwrite("secretion_rates", &Secretion::secretion_rates,
+             "Per-substrate secretion rates S_i (1/min), indexed like the "
+             "microenvironment's substrates -- the grammar's 'X secretion' "
+             "behavior; 0 by default, 10 min^-1 recommended for secreting cells "
+             "(Cell_grammar_supp.pdf, Secretion, uptake, and export terms)")
+        .def_readwrite("uptake_rates", &Secretion::uptake_rates,
+             "Per-substrate uptake (consumption) rates U_i (1/min) -- the "
+             "grammar's 'X uptake' behavior; 0 by default")
+        .def_readwrite("saturation_densities", &Secretion::saturation_densities,
+             "Per-substrate secretion target densities rho*_i -- secretion slows "
+             "as the local concentration approaches this value; the grammar's "
+             "'X secretion target' behavior")
+        .def_readwrite("net_export_rates", &Secretion::net_export_rates,
+             "Per-substrate net export rates E_i (substrate/cell/min), for bulk "
+             "export independent of the secretion/uptake reaction-diffusion form "
+             "-- the grammar's 'X export' behavior; 0 by default")
         // Secretion::advance's real signature takes Basic_Agent* (Cell's
         // base class), not Cell* -- Basic_Agent isn't registered as a
         // pybind class of its own (see the Cell binding's own comment on
@@ -444,18 +508,28 @@ PYBIND11_MODULE(physicellpy, m)
             s.advance(&c, phenotype, dt);
         }, py::arg("cell"), py::arg("phenotype"), py::arg("dt"),
            "Advance secretion/uptake for one cell by dt against its local voxel")
-        .def("set_all_secretion_to_zero", &Secretion::set_all_secretion_to_zero)
-        .def("set_all_uptake_to_zero", &Secretion::set_all_uptake_to_zero)
-        .def("scale_all_secretion_by_factor", &Secretion::scale_all_secretion_by_factor)
-        .def("scale_all_uptake_by_factor", &Secretion::scale_all_uptake_by_factor)
+        .def("set_all_secretion_to_zero", &Secretion::set_all_secretion_to_zero,
+             "Zero out secretion_rates for every substrate")
+        .def("set_all_uptake_to_zero", &Secretion::set_all_uptake_to_zero,
+             "Zero out uptake_rates for every substrate")
+        .def("scale_all_secretion_by_factor", &Secretion::scale_all_secretion_by_factor,
+             "Multiply every substrate's secretion_rate by a common factor")
+        .def("scale_all_uptake_by_factor", &Secretion::scale_all_uptake_by_factor,
+             "Multiply every substrate's uptake_rate by a common factor")
         // built-in name-based accessors -- these return double&, so
         // exposing get/set pairs is simpler than binding the reference directly
-        .def("secretion_rate", [](Secretion &s, const std::string &name) { return s.secretion_rate(name); })
-        .def("set_secretion_rate", [](Secretion &s, const std::string &name, double v) { s.secretion_rate(name) = v; })
-        .def("uptake_rate", [](Secretion &s, const std::string &name) { return s.uptake_rate(name); })
-        .def("set_uptake_rate", [](Secretion &s, const std::string &name, double v) { s.uptake_rate(name) = v; })
-        .def("saturation_density", [](Secretion &s, const std::string &name) { return s.saturation_density(name); })
-        .def("net_export_rate", [](Secretion &s, const std::string &name) { return s.net_export_rate(name); });
+        .def("secretion_rate", [](Secretion &s, const std::string &name) { return s.secretion_rate(name); },
+             "Secretion rate for the named substrate (1/min)")
+        .def("set_secretion_rate", [](Secretion &s, const std::string &name, double v) { s.secretion_rate(name) = v; },
+             "Set the secretion rate for the named substrate (1/min)")
+        .def("uptake_rate", [](Secretion &s, const std::string &name) { return s.uptake_rate(name); },
+             "Uptake (consumption) rate for the named substrate (1/min)")
+        .def("set_uptake_rate", [](Secretion &s, const std::string &name, double v) { s.uptake_rate(name) = v; },
+             "Set the uptake rate for the named substrate (1/min)")
+        .def("saturation_density", [](Secretion &s, const std::string &name) { return s.saturation_density(name); },
+             "Secretion target density for the named substrate")
+        .def("net_export_rate", [](Secretion &s, const std::string &name) { return s.net_export_rate(name); },
+             "Net export rate for the named substrate (substrate/cell/min)");
 
     // ---------------------------------------------------------------
     // Cell_Interactions -- phagocytosis, attack, fusion, immunogenicity.
@@ -469,41 +543,88 @@ PYBIND11_MODULE(physicellpy, m)
     // guessing at field names.
     // ---------------------------------------------------------------
     py::class_<Cell_Interactions>(m, "CellInteractions")
-        .def_readwrite("apoptotic_phagocytosis_rate", &Cell_Interactions::apoptotic_phagocytosis_rate)
-        .def_readwrite("necrotic_phagocytosis_rate", &Cell_Interactions::necrotic_phagocytosis_rate)
-        .def_readwrite("other_dead_phagocytosis_rate", &Cell_Interactions::other_dead_phagocytosis_rate)
-        .def_readwrite("live_phagocytosis_rates", &Cell_Interactions::live_phagocytosis_rates)
-        .def_readwrite("attack_rates", &Cell_Interactions::attack_rates)
-        .def_readwrite("immunogenicities", &Cell_Interactions::immunogenicities)
-        .def_readwrite("attack_damage_rate", &Cell_Interactions::attack_damage_rate)
-        .def_readwrite("total_damage_delivered", &Cell_Interactions::total_damage_delivered)
-        .def_readwrite("attack_duration", &Cell_Interactions::attack_duration)
-        .def_readwrite("fusion_rates", &Cell_Interactions::fusion_rates)
+        .def_readwrite("apoptotic_phagocytosis_rate", &Cell_Interactions::apoptotic_phagocytosis_rate,
+             "Rate r_PA,i (1/min) of phagocytosing apoptotic cells in contact -- "
+             "the grammar's 'phagocytose apoptotic cell' behavior; reference "
+             "value 0.1 min^-1 (Cell_grammar_supp.pdf, Key cell-cell interaction terms)")
+        .def_readwrite("necrotic_phagocytosis_rate", &Cell_Interactions::necrotic_phagocytosis_rate,
+             "Rate r_PN,i (1/min) of phagocytosing necrotic cells in contact -- "
+             "the grammar's 'phagocytose necrotic cell' behavior; reference "
+             "value 0.017 min^-1")
+        .def_readwrite("other_dead_phagocytosis_rate", &Cell_Interactions::other_dead_phagocytosis_rate,
+             "Rate r_PO,i (1/min) of phagocytosing cells dead from any other "
+             "model -- the grammar's 'phagocytose other dead cell' behavior; "
+             "reference value 0.1 min^-1")
+        .def_readwrite("live_phagocytosis_rates", &Cell_Interactions::live_phagocytosis_rates,
+             "Per-type rates r_PL,ij (1/min) of phagocytosing live cells of type "
+             "j -- the grammar's 'phagocytose X' behavior; 0 by default")
+        .def_readwrite("attack_rates", &Cell_Interactions::attack_rates,
+             "Per-type rates r_A,ij (1/min) of initiating a cytotoxic attack on "
+             "live cells of type j -- the grammar's 'attack X' behavior; 0 by "
+             "default, 0.1 min^-1 recommended for cytotoxic T cells")
+        .def_readwrite("immunogenicities", &Cell_Interactions::immunogenicities,
+             "Per-type immunogenicity g_A,ij of this cell to an attacking cell of "
+             "type j -- the grammar's 'immunogenicity to X' behavior; 1 by default")
+        .def_readwrite("attack_damage_rate", &Cell_Interactions::attack_damage_rate,
+             "Damage inflicted per minute of attack, r_AD -- reference value "
+             "1 min^-1 (dimensionless damage tracks total attack time 1:1)")
+        .def_readwrite("total_damage_delivered", &Cell_Interactions::total_damage_delivered,
+             "Cumulative damage this (attacking) cell has delivered -- the "
+             "grammar's 'damage delivered' signal")
+        .def_readwrite("attack_duration", &Cell_Interactions::attack_duration,
+             "Mean attack duration T_attack (min) before the attack ends; "
+             "reference value 15 min for cytotoxic T cells; 0 by default")
+        .def_readwrite("fusion_rates", &Cell_Interactions::fusion_rates,
+             "Per-type rates r_F,ij (1/min) of fusing with a contacted cell of "
+             "type j -- the grammar's 'fuse to X' behavior; 0 by default, "
+             "0.03 min^-1 recommended for epithelial fusion")
         .def_property_readonly("attack_target", [](Cell_Interactions &ci) { return ci.pAttackTarget; },
-             py::return_value_policy::reference)
+             py::return_value_policy::reference,
+             "The Cell this cell is currently attacking, or None")
         // built-in name-based accessors
-        .def("live_phagocytosis_rate", [](Cell_Interactions &ci, const std::string &t) { return ci.live_phagocytosis_rate(t); })
-        .def("attack_rate", [](Cell_Interactions &ci, const std::string &t) { return ci.attack_rate(t); })
-        .def("set_attack_rate", [](Cell_Interactions &ci, const std::string &t, double v) { ci.attack_rate(t) = v; })
-        .def("fusion_rate", [](Cell_Interactions &ci, const std::string &t) { return ci.fusion_rate(t); })
-        .def("immunogenicity", [](Cell_Interactions &ci, const std::string &t) { return ci.immunogenicity(t); });
+        .def("live_phagocytosis_rate", [](Cell_Interactions &ci, const std::string &t) { return ci.live_phagocytosis_rate(t); },
+             "Rate of phagocytosing live cells of the named type (1/min)")
+        .def("attack_rate", [](Cell_Interactions &ci, const std::string &t) { return ci.attack_rate(t); },
+             "Rate of attacking live cells of the named type (1/min)")
+        .def("set_attack_rate", [](Cell_Interactions &ci, const std::string &t, double v) { ci.attack_rate(t) = v; },
+             "Set the rate of attacking live cells of the named type (1/min)")
+        .def("fusion_rate", [](Cell_Interactions &ci, const std::string &t) { return ci.fusion_rate(t); },
+             "Rate of fusing with contacted cells of the named type (1/min)")
+        .def("immunogenicity", [](Cell_Interactions &ci, const std::string &t) { return ci.immunogenicity(t); },
+             "This cell's immunogenicity to an attacking cell of the named type");
 
     // ---------------------------------------------------------------
     // Cell_Transformations -- spontaneous type-change rates.
     // ---------------------------------------------------------------
     py::class_<Cell_Transformations>(m, "CellTransformations")
-        .def_readwrite("transformation_rates", &Cell_Transformations::transformation_rates)
-        .def("transformation_rate", [](Cell_Transformations &ct, const std::string &t) { return ct.transformation_rate(t); })
-        .def("set_transformation_rate", [](Cell_Transformations &ct, const std::string &t, double v) { ct.transformation_rate(t) = v; });
+        .def_readwrite("transformation_rates", &Cell_Transformations::transformation_rates,
+             "Per-type spontaneous transformation rates r_T,ij (1/min) -- the "
+             "grammar's 'transform to X' behavior (differentiation, "
+             "transdifferentiation, mutation); 0 by default for every type "
+             "(Cell_grammar_supp.pdf, Cell Transition or Transformation)")
+        .def("transformation_rate", [](Cell_Transformations &ct, const std::string &t) { return ct.transformation_rate(t); },
+             "Transformation rate to the named cell type (1/min)")
+        .def("set_transformation_rate", [](Cell_Transformations &ct, const std::string &t, double v) { ct.transformation_rate(t) = v; },
+             "Set the transformation rate to the named cell type (1/min)");
 
     // ---------------------------------------------------------------
     // Cell_Integrity -- damage tracking, split out from Cell_State/
     // Cell_Interactions as of the 1.14.x release line.
     // ---------------------------------------------------------------
     py::class_<Cell_Integrity>(m, "CellIntegrity")
-        .def_readwrite("damage", &Cell_Integrity::damage)
-        .def_readwrite("damage_rate", &Cell_Integrity::damage_rate)
-        .def_readwrite("damage_repair_rate", &Cell_Integrity::damage_repair_rate);
+        .def_readwrite("damage", &Cell_Integrity::damage,
+             "Accumulated (dimensionless) non-effector-attack damage -- the "
+             "grammar's 'damage' signal, tracking e.g. cytotoxic drug/toxin "
+             "exposure independent of effector-attack damage "
+             "(Cell_grammar_supp.pdf, Cell Integrity)")
+        .def_readwrite("damage_rate", &Cell_Integrity::damage_rate,
+             "Rate r_damage (1/min) damage accumulates -- the grammar's 'damage "
+             "rate' behavior; 0 by default, 1 min^-1 recommended when modeling "
+             "damage")
+        .def_readwrite("damage_repair_rate", &Cell_Integrity::damage_repair_rate,
+             "Exponential repair rate r_repair (1/min) damage decays at -- the "
+             "grammar's 'damage repair rate' behavior; 0 by default, 0.012 "
+             "min^-1 recommended for recovery from sublethal T cell attack");
 
     // ---------------------------------------------------------------
     // Phenotype -- the aggregate struct.
@@ -514,17 +635,25 @@ PYBIND11_MODULE(physicellpy, m)
     //   grep -n "^class Phenotype" -A 30 core/PhysiCell_phenotype.h
     // ---------------------------------------------------------------
     py::class_<Phenotype>(m, "Phenotype")
-        .def_readwrite("volume", &Phenotype::volume)
-        .def_readwrite("geometry", &Phenotype::geometry)
-        .def_readwrite("mechanics", &Phenotype::mechanics)
-        .def_readwrite("motility", &Phenotype::motility)
-        .def_readwrite("death", &Phenotype::death)
-        .def_readwrite("secretion", &Phenotype::secretion)
-        .def_readwrite("cell_integrity", &Phenotype::cell_integrity)
-        .def_readwrite("cell_interactions", &Phenotype::cell_interactions)
-        .def_readwrite("cell_transformations", &Phenotype::cell_transformations)
-        .def_readwrite("flagged_for_division", &Phenotype::flagged_for_division)
-        .def_readwrite("flagged_for_removal", &Phenotype::flagged_for_removal);
+        .def_readwrite("volume", &Phenotype::volume, "This cell's Volume sub-object")
+        .def_readwrite("geometry", &Phenotype::geometry, "This cell's Geometry sub-object (radius, etc.)")
+        .def_readwrite("mechanics", &Phenotype::mechanics,
+             "This cell's Mechanics sub-object -- cell-cell adhesion/repulsion")
+        .def_readwrite("motility", &Phenotype::motility,
+             "This cell's Motility sub-object -- migration speed/bias/persistence")
+        .def_readwrite("death", &Phenotype::death, "This cell's Death sub-object -- apoptosis/necrosis state")
+        .def_readwrite("secretion", &Phenotype::secretion,
+             "This cell's Secretion sub-object -- per-substrate secretion/uptake/export")
+        .def_readwrite("cell_integrity", &Phenotype::cell_integrity,
+             "This cell's CellIntegrity sub-object -- accumulated damage/repair")
+        .def_readwrite("cell_interactions", &Phenotype::cell_interactions,
+             "This cell's CellInteractions sub-object -- phagocytosis/attack/fusion")
+        .def_readwrite("cell_transformations", &Phenotype::cell_transformations,
+             "This cell's CellTransformations sub-object -- spontaneous type-change rates")
+        .def_readwrite("flagged_for_division", &Phenotype::flagged_for_division,
+             "Set True to mark this cell for division at the next mechanics update")
+        .def_readwrite("flagged_for_removal", &Phenotype::flagged_for_removal,
+             "Set True to mark this cell for removal at the next mechanics update");
 
     // ---------------------------------------------------------------
     // Cell_Parameters -- the O2-response thresholds used by PhysiCell's
@@ -582,11 +711,20 @@ PYBIND11_MODULE(physicellpy, m)
     py::class_<Cell_Definition, std::unique_ptr<Cell_Definition, py::nodelete>>(m, "CellDefinition")
         .def(py::init<>())
         .def(py::init<Cell_Definition&>())  // copy constructor: pc.CellDefinition(pc.cell_defaults)
-        .def_readwrite("name", &Cell_Definition::name)
-        .def_readwrite("type", &Cell_Definition::type)
-        .def_readwrite("phenotype", &Cell_Definition::phenotype)
-        .def_readwrite("parameters", &Cell_Definition::parameters)
-        .def_readonly("custom_data", &Cell_Definition::custom_data)
+        .def_readwrite("name", &Cell_Definition::name,
+             "This cell type's name, e.g. 'macrophage' -- how it's referred to "
+             "in rules/config files and by find_cell_definition()")
+        .def_readwrite("type", &Cell_Definition::type,
+             "This cell type's integer index (must be unique; see register_cell_definition())")
+        .def_readwrite("phenotype", &Cell_Definition::phenotype,
+             "The template Phenotype every new create_cell() call against this "
+             "definition copies its starting values from")
+        .def_readwrite("parameters", &Cell_Definition::parameters,
+             "This cell type's CellParameters (O2-response thresholds for the "
+             "standard O2-based phenotype model)")
+        .def_readonly("custom_data", &Cell_Definition::custom_data,
+             "This cell type's default CustomCellData -- copied onto every new "
+             "cell created from this definition")
         // ---------------------------------------------------------------
         // Python-callable phenotype hooks -- see the trampoline comment
         // above PYBIND11_MODULE for the GIL/reference-semantics reasoning.
@@ -604,7 +742,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def("clear_update_phenotype", [](Cell_Definition &cd) {
             g_update_phenotype_by_definition.erase(&cd);
             cd.functions.update_phenotype = NULL;
-        })
+        }, "Unregister the update_phenotype hook set by set_update_phenotype()")
         .def("set_custom_cell_rule", [](Cell_Definition &cd, py::function f) {
             g_custom_cell_rule_by_definition[&cd] = f;
             cd.functions.custom_cell_rule = python_custom_cell_rule_trampoline;
@@ -613,7 +751,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def("clear_custom_cell_rule", [](Cell_Definition &cd) {
             g_custom_cell_rule_by_definition.erase(&cd);
             cd.functions.custom_cell_rule = NULL;
-        })
+        }, "Unregister the custom_cell_rule hook set by set_custom_cell_rule()")
         .def("set_contact_function", [](Cell_Definition &cd, py::function f) {
             g_contact_function_by_definition[&cd] = f;
             cd.functions.contact_function = python_contact_function_trampoline;
@@ -623,7 +761,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def("clear_contact_function", [](Cell_Definition &cd) {
             g_contact_function_by_definition.erase(&cd);
             cd.functions.contact_function = NULL;
-        });
+        }, "Unregister the contact_function hook set by set_contact_function()");
 
     // The global template every sample project actually starts from.
     // Exposed as a module-level attribute so Python can do:
@@ -640,36 +778,56 @@ PYBIND11_MODULE(physicellpy, m)
     // of Cell's constructor/destructor.
     // ---------------------------------------------------------------
     py::class_<Cell, std::unique_ptr<Cell, py::nodelete>>(m, "Cell")
-        .def_property_readonly("ID", [](Cell &c) { return c.ID; })
+        .def_property_readonly("ID", [](Cell &c) { return c.ID; },
+             "This cell's unique integer ID, assigned at creation")
         .def_property("position",
             [](Cell &c) { return c.position; },
-            [](Cell &c, std::vector<double> pos) { c.assign_position(pos[0], pos[1], pos[2]); })
-        .def_property_readonly("velocity", [](Cell &c) { return c.velocity; })
+            [](Cell &c, std::vector<double> pos) { c.assign_position(pos[0], pos[1], pos[2]); },
+            "[x, y, z] position (micron). Setting this re-indexes the cell into "
+            "the correct mechanics voxel, unlike writing c.position[i] in place.")
+        .def_property_readonly("velocity", [](Cell &c) { return c.velocity; },
+             "Current [vx, vy, vz] velocity (micron/min), from adhesion/repulsion/motility")
         // Only these two Cell_State fields are exposed -- added for
         // PhysiMeSS (fibre orientation, cell-fibre contact pressure), not
         // a general State binding. attached_cells/spring_attachments/
         // neighbors/attacked_by (all std::vector<Cell*>) are left alone.
         .def_property("orientation",
             [](Cell &c) { return c.state.orientation; },
-            [](Cell &c, std::vector<double> o) { c.state.orientation = o; })
-        .def_property_readonly("simple_pressure", [](Cell &c) { return c.state.simple_pressure; })
-        .def_readwrite("phenotype", &Cell::phenotype)
-        .def_readwrite("parameters", &Cell::parameters)
-        .def_readwrite("custom_data", &Cell::custom_data)
-        .def_readwrite("type", &Cell::type)
-        .def_readwrite("type_name", &Cell::type_name)
-        .def("is_out_of_domain", [](Cell &c) { return c.is_out_of_domain; })
-        .def("flag_for_removal", &Cell::flag_for_removal)
-        .def("flag_for_division", &Cell::flag_for_division)
-        .def("update_position", [](Cell &c, double dt) { c.update_position(dt); })
-        .def("set_total_volume", &Cell::set_total_volume)
+            [](Cell &c, std::vector<double> o) { c.state.orientation = o; },
+            "Unit vector describing this cell/fibre's orientation (used by "
+            "PhysiMeSS fibres; generally unused for ordinary cells)")
+        .def_property_readonly("simple_pressure", [](Cell &c) { return c.state.simple_pressure; },
+             "Nondimensionalized mechanical pressure acting on the cell -- the "
+             "grammar's 'pressure' signal (Cell_grammar_supp.pdf)")
+        .def_readwrite("phenotype", &Cell::phenotype, "This cell's live Phenotype")
+        .def_readwrite("parameters", &Cell::parameters,
+             "This cell's CellParameters (O2-response thresholds)")
+        .def_readwrite("custom_data", &Cell::custom_data,
+             "This cell's CustomCellData -- the grammar's 'custom:X' signals")
+        .def_readwrite("type", &Cell::type, "This cell's integer type index")
+        .def_readwrite("type_name", &Cell::type_name,
+             "This cell's type name -- used by the 'contact with Y' family of signals")
+        .def("is_out_of_domain", [](Cell &c) { return c.is_out_of_domain; },
+             "Whether the cell has moved outside the simulation domain")
+        .def("flag_for_removal", &Cell::flag_for_removal,
+             "Mark this cell for removal at the next mechanics update")
+        .def("flag_for_division", &Cell::flag_for_division,
+             "Mark this cell for division at the next mechanics update")
+        .def("update_position", [](Cell &c, double dt) { c.update_position(dt); },
+             "Integrate position forward by dt using the cell's current velocity")
+        .def("set_total_volume", &Cell::set_total_volume,
+             "Set phenotype.volume.total, splitting the new value proportionally "
+             "across nuclear/cytoplasmic/fluid components")
         // Cell inherits this from Basic_Agent (BioFVM_basic_agent.h) rather
         // than declaring its own override -- bindable directly via the
         // base-class member pointer since Cell publicly derives from it,
         // with no need to register Basic_Agent as a pybind class of its
         // own. Must be called after any change to a cell's volume or
         // secretion/uptake rates, per that header's own comment.
-        .def("set_internal_uptake_constants", &Basic_Agent::set_internal_uptake_constants)
+        .def("set_internal_uptake_constants", &Basic_Agent::set_internal_uptake_constants,
+             "Recompute internal secretion/uptake constants from the cell's current "
+             "volume and rates. Call this after changing phenotype.volume or "
+             "phenotype.secretion's rates, with the same dt as your diffusion step.")
         .def("nearest_density_vector", [](Cell &c) -> py::array_t<double> {
             // Cell inherits Basic_Agent::nearest_density_vector(), which
             // returns the density_vector() of the voxel the cell currently
@@ -697,7 +855,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def("clear_update_phenotype", [](Cell &c) {
             g_update_phenotype_by_cell.erase(&c);
             c.functions.update_phenotype = NULL;
-        })
+        }, "Unregister the per-cell update_phenotype hook set by set_update_phenotype()")
         .def("set_custom_cell_rule", [](Cell &c, py::function f) {
             g_custom_cell_rule_by_cell[&c] = f;
             c.functions.custom_cell_rule = python_custom_cell_rule_trampoline;
@@ -706,7 +864,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def("clear_custom_cell_rule", [](Cell &c) {
             g_custom_cell_rule_by_cell.erase(&c);
             c.functions.custom_cell_rule = NULL;
-        })
+        }, "Unregister the per-cell custom_cell_rule hook set by set_custom_cell_rule()")
         .def("set_contact_function", [](Cell &c, py::function f) {
             g_contact_function_by_cell[&c] = f;
             c.functions.contact_function = python_contact_function_trampoline;
@@ -715,7 +873,7 @@ PYBIND11_MODULE(physicellpy, m)
         .def("clear_contact_function", [](Cell &c) {
             g_contact_function_by_cell.erase(&c);
             c.functions.contact_function = NULL;
-        });
+        }, "Unregister the per-cell contact_function hook set by set_contact_function()");
 
     // ---------------------------------------------------------------
     // Module-level free functions: creation/deletion/global registry.
@@ -1200,11 +1358,18 @@ PYBIND11_MODULE(physicellpy, m)
     // internal map) and are never owned by Python.
     // ---------------------------------------------------------------
     py::class_<Hypothesis_Rule, std::unique_ptr<Hypothesis_Rule, py::nodelete>>(m, "HypothesisRule")
-        .def_readonly("cell_type", &Hypothesis_Rule::cell_type)
-        .def_readonly("behavior", &Hypothesis_Rule::behavior)
-        .def_readwrite("base_value", &Hypothesis_Rule::base_value)
-        .def_readwrite("min_value", &Hypothesis_Rule::min_value)
-        .def_readwrite("max_value", &Hypothesis_Rule::max_value)
+        .def_readonly("cell_type", &Hypothesis_Rule::cell_type,
+             "Name of the cell type this rule applies to")
+        .def_readonly("behavior", &Hypothesis_Rule::behavior,
+             "Name of the behavior this rule controls, e.g. 'cycle entry' or "
+             "'apoptosis' (Cell_grammar_supp.pdf's behavior dictionary)")
+        .def_readwrite("base_value", &Hypothesis_Rule::base_value,
+             "This behavior's value when every signal this rule tracks is at its "
+             "unstimulated (zero) level")
+        .def_readwrite("min_value", &Hypothesis_Rule::min_value,
+             "Lower bound the behavior saturates toward under a 'decreases' response")
+        .def_readwrite("max_value", &Hypothesis_Rule::max_value,
+             "Upper bound the behavior saturates toward under an 'increases' response")
         // Parallel arrays describing each signal this rule responds to --
         // signals[i]/responses[i]/half_maxes[i]/hill_powers[i]/
         // applies_to_dead_cells[i] all describe the i-th signal. Exposed
@@ -1226,20 +1391,42 @@ PYBIND11_MODULE(physicellpy, m)
         // still silently no-op'ing on indexed writes. Editing values only
         // ever works through set_half_max()/set_hill_power()/
         // set_response() below, which call into the real C++ object.
-        .def_readonly("signals", &Hypothesis_Rule::signals)
-        .def_readonly("responses", &Hypothesis_Rule::responses)
-        .def_readonly("half_maxes", &Hypothesis_Rule::half_maxes)
-        .def_readonly("hill_powers", &Hypothesis_Rule::hill_powers)
-        .def_readonly("applies_to_dead_cells", &Hypothesis_Rule::applies_to_dead_cells)
+        .def_readonly("signals", &Hypothesis_Rule::signals,
+             "Names of every signal this rule responds to, e.g. 'oxygen' or "
+             "'contact with zombie' (Cell_grammar_supp.pdf's signal dictionary); "
+             "parallel to responses/half_maxes/hill_powers/applies_to_dead_cells")
+        .def_readonly("responses", &Hypothesis_Rule::responses,
+             "Per-signal response direction, 'increases' or 'decreases', "
+             "parallel to signals")
+        .def_readonly("half_maxes", &Hypothesis_Rule::half_maxes,
+             "Per-signal Hill half-max (the signal value giving a half-maximal "
+             "response), parallel to signals")
+        .def_readonly("hill_powers", &Hypothesis_Rule::hill_powers,
+             "Per-signal Hill exponent (steepness of the response curve), "
+             "parallel to signals")
+        .def_readonly("applies_to_dead_cells", &Hypothesis_Rule::applies_to_dead_cells,
+             "Per-signal flag: whether this signal is still evaluated once the "
+             "cell is dead, parallel to signals")
         .def("find_signal", &Hypothesis_Rule::find_signal,
              "Index of the given signal name in signals/half_maxes/hill_powers/... "
              "(-1 if this rule doesn't respond to that signal).")
         .def("add_signal",
              py::overload_cast<std::string, double, double, std::string>(&Hypothesis_Rule::add_signal),
-             py::arg("signal"), py::arg("half_max"), py::arg("hill_power"), py::arg("response"))
-        .def("set_half_max", &Hypothesis_Rule::set_half_max)
-        .def("set_hill_power", &Hypothesis_Rule::set_hill_power)
-        .def("set_response", &Hypothesis_Rule::set_response)
+             py::arg("signal"), py::arg("half_max"), py::arg("hill_power"), py::arg("response"),
+             "Add a new Hill-function signal to this rule, e.g. "
+             "rule.add_signal('oxygen', 10, 4, 'decreases'). response is "
+             "'increases' or 'decreases'.")
+        .def("set_half_max", &Hypothesis_Rule::set_half_max,
+             py::arg("signal"), py::arg("half_max"),
+             "Set the Hill half-max for an existing signal on this rule")
+        .def("set_hill_power", &Hypothesis_Rule::set_hill_power,
+             py::arg("signal"), py::arg("hill_power"),
+             "Set the Hill exponent for an existing signal on this rule "
+             "(PhysiCell rounds this to the nearest integer)")
+        .def("set_response", &Hypothesis_Rule::set_response,
+             py::arg("signal"), py::arg("response"),
+             "Set whether an existing signal 'increases' or 'decreases' this "
+             "rule's behavior")
         .def("evaluate", py::overload_cast<Cell*>(&Hypothesis_Rule::evaluate),
              "Evaluate this rule's current Hill-function response for a live cell "
              "(reads its own signal values) -- does not apply/write anything.")
@@ -1248,10 +1435,12 @@ PYBIND11_MODULE(physicellpy, m)
              "(same as what happens automatically once per rules update).");
 
     py::class_<Hypothesis_Ruleset, std::unique_ptr<Hypothesis_Ruleset, py::nodelete>>(m, "HypothesisRuleset")
-        .def_readonly("cell_type", &Hypothesis_Ruleset::cell_type)
+        .def_readonly("cell_type", &Hypothesis_Ruleset::cell_type,
+             "Name of the cell type this ruleset applies to")
         .def_property_readonly("rules", [](Hypothesis_Ruleset &rs) -> std::vector<Hypothesis_Rule*>& {
             return rs.rules;
-        }, py::return_value_policy::reference_internal)
+        }, py::return_value_policy::reference_internal,
+           "Every HypothesisRule registered for this cell type")
         .def("find_behavior", &Hypothesis_Ruleset::find_behavior, py::return_value_policy::reference,
              "The HypothesisRule governing this behavior for this cell type, or None if "
              "no rule targets it.");
@@ -1311,11 +1500,17 @@ PYBIND11_MODULE(physicellpy, m)
           "(min_value, base_value, max_value) -- 4 args, pass max_value too.");
 
     m.def("set_behavior_base_value", &set_behavior_base_value,
-          py::arg("cell_type"), py::arg("behavior"), py::arg("base_value"));
+          py::arg("cell_type"), py::arg("behavior"), py::arg("base_value"),
+          "Set only a behavior's base_value (its value with every signal at its "
+          "unstimulated level), leaving min_value/max_value untouched.");
     m.def("set_behavior_min_value", &set_behavior_min_value,
-          py::arg("cell_type"), py::arg("behavior"), py::arg("min_value"));
+          py::arg("cell_type"), py::arg("behavior"), py::arg("min_value"),
+          "Set only a behavior's min_value (the lower bound it saturates toward "
+          "under a 'decreases' response), leaving base_value/max_value untouched.");
     m.def("set_behavior_max_value", &set_behavior_max_value,
-          py::arg("cell_type"), py::arg("behavior"), py::arg("max_value"));
+          py::arg("cell_type"), py::arg("behavior"), py::arg("max_value"),
+          "Set only a behavior's max_value (the upper bound it saturates toward "
+          "under an 'increases' response), leaving base_value/min_value untouched.");
 
     // ---------------------------------------------------------------
     // Looking up an already-registered Cell_Definition by name.

@@ -37,9 +37,10 @@ static Cell *instantiate_physimess_cell() { return new PhysiMeSS_Cell; }
 void add_physimess_bindings(py::module_ &m)
 {
     py::class_<PhysiMeSS_Fibre, Cell, std::unique_ptr<PhysiMeSS_Fibre, py::nodelete>>(m, "PhysiMeSSFibre")
-        .def_readwrite("length", &PhysiMeSS_Fibre::mLength)
-        .def_readwrite("radius", &PhysiMeSS_Fibre::mRadius)
-        .def_readwrite("crosslink_count", &PhysiMeSS_Fibre::X_crosslink_count)
+        .def_readwrite("length", &PhysiMeSS_Fibre::mLength, "Fibre length (micron), set by assign_fibre_orientation()")
+        .def_readwrite("radius", &PhysiMeSS_Fibre::mRadius, "Fibre (cylinder) radius (micron), set by assign_fibre_orientation()")
+        .def_readwrite("crosslink_count", &PhysiMeSS_Fibre::X_crosslink_count,
+             "Number of other fibres this fibre is currently crosslinked to")
         .def("assign_fibre_orientation", &PhysiMeSS_Fibre::assign_fibre_orientation,
              "Set length/radius from this cell's own custom_data ('fibre_length', "
              "'length_normdist_sd', 'fibre_radius') and pick an orientation (random, "
@@ -55,8 +56,10 @@ void add_physimess_bindings(py::module_ &m)
            "removes anything that still fails after this.");
 
     py::class_<PhysiMeSS_Cell, Cell, std::unique_ptr<PhysiMeSS_Cell, py::nodelete>>(m, "PhysiMeSSCell")
-        .def_readwrite("stuck_counter", &PhysiMeSS_Cell::stuck_counter)
-        .def_readwrite("unstuck_counter", &PhysiMeSS_Cell::unstuck_counter);
+        .def_readwrite("stuck_counter", &PhysiMeSS_Cell::stuck_counter,
+             "Consecutive steps this cell has been mechanically stuck against a fibre")
+        .def_readwrite("unstuck_counter", &PhysiMeSS_Cell::unstuck_counter,
+             "Consecutive steps since this cell last broke free from a fibre");
 
     m.def("is_fibre", [](py::object obj) {
         if (py::isinstance<Cell_Definition>(obj))
