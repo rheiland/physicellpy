@@ -818,6 +818,18 @@ PYBIND11_MODULE(physicellpy, m)
         .def("set_total_volume", &Cell::set_total_volume,
              "Set phenotype.volume.total, splitting the new value proportionally "
              "across nuclear/cytoplasmic/fluid components")
+        .def_property_readonly("attached_cells",
+            [](Cell &c) -> std::vector<Cell*>& { return c.state.attached_cells; },
+            py::return_value_policy::reference,
+            "List of cells currently attached to this cell (spring/generic attachments). "
+            "Modify via attach_cells()/detach_cells() rather than in place.")
+        .def("number_of_attached_cells", [](Cell &c) { return c.state.number_of_attached_cells(); },
+             "Number of cells currently attached to this cell")
+        .def("remove_all_attached_cells", &Cell::remove_all_attached_cells,
+             "Detach this cell from every cell currently attached to it")
+        .def("cells_in_my_container", [](Cell &c) -> std::vector<Cell*>& { return c.cells_in_my_container(); },
+             py::return_value_policy::reference,
+             "List of cells sharing this cell's current mechanics voxel")
         // Cell inherits this from Basic_Agent (BioFVM_basic_agent.h) rather
         // than declaring its own override -- bindable directly via the
         // base-class member pointer since Cell publicly derives from it,
@@ -1258,6 +1270,17 @@ PYBIND11_MODULE(physicellpy, m)
         return *all_cells;
     }, py::return_value_policy::reference,
        "Access the global list of all cells currently in the simulation");
+
+    // ---------------------------------------------------------------
+    // attach_cells()/detach_cells() -- generic (non-spring) attachments.
+    // These just push/pop each other onto Cell_State::attached_cells;
+    // see PhysiCell_cell.cpp for the spring-attachment variants, which
+    // are intentionally not wrapped here.
+    // ---------------------------------------------------------------
+    m.def("attach_cells", &PhysiCell::attach_cells, py::arg("cell_1"), py::arg("cell_2"),
+       "Add each cell to the other's attached_cells list");
+    m.def("detach_cells", &PhysiCell::detach_cells, py::arg("cell_1"), py::arg("cell_2"),
+       "Remove each cell from the other's attached_cells list, if present");
 
     // ---------------------------------------------------------------
     // User_Parameters -- the global <user_parameters> block from the
