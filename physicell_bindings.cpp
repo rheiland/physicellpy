@@ -809,6 +809,10 @@ PYBIND11_MODULE(physicellpy, m)
              "This cell's type name -- used by the 'contact with Y' family of signals")
         .def("is_out_of_domain", [](Cell &c) { return c.is_out_of_domain; },
              "Whether the cell has moved outside the simulation domain")
+        .def_readwrite("is_movable", &Cell::is_movable,
+             "Whether mechanics updates this cell's position/velocity at all. "
+             "Set False to pin a cell in place (e.g. after ingestion/fusion); "
+             "new cells inherit this from their CellDefinition at creation.")
         .def("flag_for_removal", &Cell::flag_for_removal,
              "Mark this cell for removal at the next mechanics update")
         .def("flag_for_division", &Cell::flag_for_division,
