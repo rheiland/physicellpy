@@ -770,6 +770,51 @@ PYBIND11_MODULE(physicellpy, m)
     m.attr("cell_defaults") = py::cast(&cell_defaults, py::return_value_policy::reference);
 
     // ---------------------------------------------------------------
+    // Cell_State -- attachments, neighbors, orientation, pressure.
+    // Always accessed through Cell::state (bound below with
+    // return_value_policy::reference_internal, pybind11's default for
+    // def_readonly on a class-typed field), never constructed directly
+    // from Python. The four std::vector<Cell*> fields return fresh
+    // Python lists of Cell handles on each access (same zero-copy-of-
+    // pointers, copy-of-container approach as all_cells()/
+    // cells_in_my_container() above) -- mutate attachments via
+    // attach_cells()/detach_cells(), not the list in place.
+    // ---------------------------------------------------------------
+    py::class_<Cell_State>(m, "CellState")
+        .def_property_readonly("attached_cells",
+            [](Cell_State &s) -> std::vector<Cell*>& { return s.attached_cells; },
+            py::return_value_policy::reference,
+            "Cells generically attached to this cell -- see attach_cells()/detach_cells()")
+        .def_property_readonly("spring_attachments",
+            [](Cell_State &s) -> std::vector<Cell*>& { return s.spring_attachments; },
+            py::return_value_policy::reference,
+            "Cells attached to this cell via spring links (attach_cells_as_spring())")
+        .def_property_readonly("attacked_by",
+            [](Cell_State &s) -> std::vector<Cell*>& { return s.attacked_by; },
+            py::return_value_policy::reference,
+            "Cells currently attacking this cell -- reverse of "
+            "phenotype.cell_interactions' attack target")
+        .def_property_readonly("neighbors",
+            [](Cell_State &s) -> std::vector<Cell*>& { return s.neighbors; },
+            py::return_value_policy::reference,
+            "Cells currently within mechanical interaction range of this cell")
+        .def_readwrite("orientation", &Cell_State::orientation,
+             "Unit vector describing this cell/fibre's orientation (used by "
+             "PhysiMeSS fibres; generally unused for ordinary cells)")
+        .def_readwrite("simple_pressure", &Cell_State::simple_pressure,
+             "Nondimensionalized mechanical pressure acting on the cell -- the "
+             "grammar's 'pressure' signal (Cell_grammar_supp.pdf)")
+        .def("number_of_attached_cells", &Cell_State::number_of_attached_cells,
+             "Number of cells in attached_cells")
+        .def_readwrite("number_of_nuclei", &Cell_State::number_of_nuclei,
+             "Number of nuclei this agent currently has (>1 after cell fusion)")
+        .def_readwrite("total_attack_time", &Cell_State::total_attack_time,
+             "Cumulative time this cell has spent attacking another cell")
+        .def_readwrite("contact_with_basement_membrane", &Cell_State::contact_with_basement_membrane,
+             "Whether this cell is in contact with the basement membrane "
+             "(not yet implemented upstream in PhysiCell)");
+
+    // ---------------------------------------------------------------
     // Cell -- the big one.
     // Held with py::nodelete: Python must never own/destroy a Cell; it is
     // owned by the simulation's cell container. Expose position/velocity
@@ -787,18 +832,8 @@ PYBIND11_MODULE(physicellpy, m)
             "the correct mechanics voxel, unlike writing c.position[i] in place.")
         .def_property_readonly("velocity", [](Cell &c) { return c.velocity; },
              "Current [vx, vy, vz] velocity (micron/min), from adhesion/repulsion/motility")
-        // Only these two Cell_State fields are exposed -- added for
-        // PhysiMeSS (fibre orientation, cell-fibre contact pressure), not
-        // a general State binding. attached_cells/spring_attachments/
-        // neighbors/attacked_by (all std::vector<Cell*>) are left alone.
-        .def_property("orientation",
-            [](Cell &c) { return c.state.orientation; },
-            [](Cell &c, std::vector<double> o) { c.state.orientation = o; },
-            "Unit vector describing this cell/fibre's orientation (used by "
-            "PhysiMeSS fibres; generally unused for ordinary cells)")
-        .def_property_readonly("simple_pressure", [](Cell &c) { return c.state.simple_pressure; },
-             "Nondimensionalized mechanical pressure acting on the cell -- the "
-             "grammar's 'pressure' signal (Cell_grammar_supp.pdf)")
+        .def_readonly("state", &Cell::state,
+             "This cell's CellState -- attachments, neighbors, orientation, pressure")
         .def_readwrite("phenotype", &Cell::phenotype, "This cell's live Phenotype")
         .def_readwrite("parameters", &Cell::parameters,
              "This cell's CellParameters (O2-response thresholds)")
@@ -822,13 +857,6 @@ PYBIND11_MODULE(physicellpy, m)
         .def("set_total_volume", &Cell::set_total_volume,
              "Set phenotype.volume.total, splitting the new value proportionally "
              "across nuclear/cytoplasmic/fluid components")
-        .def_property_readonly("attached_cells",
-            [](Cell &c) -> std::vector<Cell*>& { return c.state.attached_cells; },
-            py::return_value_policy::reference,
-            "List of cells currently attached to this cell (spring/generic attachments). "
-            "Modify via attach_cells()/detach_cells() rather than in place.")
-        .def("number_of_attached_cells", [](Cell &c) { return c.state.number_of_attached_cells(); },
-             "Number of cells currently attached to this cell")
         .def("remove_all_attached_cells", &Cell::remove_all_attached_cells,
              "Detach this cell from every cell currently attached to it")
         .def("cells_in_my_container", [](Cell &c) -> std::vector<Cell*>& { return c.cells_in_my_container(); },
