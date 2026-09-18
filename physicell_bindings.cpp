@@ -1171,6 +1171,26 @@ PYBIND11_MODULE(physicellpy, m)
        "appends its own, e.g. pc.save_multicellds(pc.config_folder() + '/output00000001').");
 
     // ---------------------------------------------------------------
+    // resume_from_multicellds(folder_path, xml_filename, ...) -- reload a
+    // prior save_multicellds() snapshot: resets PhysiCell_globals.current_time,
+    // reads back the microenvironment's MATLAB .mat file, and (if
+    // create_cells=True) recreates every cell with its saved position,
+    // phenotype, custom data, orientation/pressure/attack state, and
+    // spring/attack attachments to other resumed cells. debug_print=True
+    // echoes each field as it's parsed -- useful the first time you point
+    // this at a new snapshot, noisy otherwise. Returns 0 on success, a
+    // negative value if the XML/MATLAB files couldn't be parsed.
+    // ---------------------------------------------------------------
+    m.def("resume_from_multicellds", &resume_from_MultiCellDS,
+       py::arg("folder_path"), py::arg("xml_filename"),
+       py::arg("create_cells") = true, py::arg("debug_print") = false,
+       "Resume a simulation from a MultiCellDS v2 snapshot written by save_multicellds() -- "
+       "folder_path/xml_filename is the snapshot's XML index file, e.g. "
+       "pc.resume_from_multicellds(pc.config_folder(), 'output00000001.xml'). "
+       "Set create_cells=False to just validate/inspect the snapshot without recreating cells. "
+       "Returns 0 on success.");
+
+    // ---------------------------------------------------------------
     // SVG snapshots -- coloring scheme resolved by name, either one of
     // PhysiCell's own built-ins (PhysiCell_pathology.h) or a registered
     // Python function (see set_svg_coloring_function() below and the

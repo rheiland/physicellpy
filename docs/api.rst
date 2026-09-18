@@ -118,6 +118,7 @@ Output
 .. autofunction:: physicellpy.save_svg
 .. autofunction:: physicellpy.save_svg_legend
 .. autofunction:: physicellpy.save_multicellds
+.. autofunction:: physicellpy.resume_from_multicellds
 .. autofunction:: physicellpy.set_svg_coloring_function
 .. autofunction:: physicellpy.clear_svg_coloring_function
 
