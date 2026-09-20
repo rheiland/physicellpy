@@ -12,6 +12,8 @@ Simulation setup and control
 .. autofunction:: physicellpy.max_time
 .. autofunction:: physicellpy.diffusion_dt
 .. autofunction:: physicellpy.mechanics_dt
+.. autofunction:: physicellpy.intracellular_dt
+.. autofunction:: physicellpy.set_intracellular_dt
 .. autofunction:: physicellpy.simulate_2D
 .. autofunction:: physicellpy.config_folder
 .. autofunction:: physicellpy.load_cells_from_pugixml

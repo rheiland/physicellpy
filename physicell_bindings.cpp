@@ -1353,12 +1353,43 @@ PYBIND11_MODULE(physicellpy, m)
     m.def("diffusion_dt", []() { return diffusion_dt; },
           "Diffusion time step (minutes) from the loaded config's <dt_diffusion>");
 
+    m.def("set_diffusion_dt", [](double dt) { diffusion_dt = dt; },
+          "Override the diffusion time step (minutes) set by the loaded config's "
+          "<dt_diffusion>. Affects run_simulation_step()'s diffusion/decay and its "
+          "current_time increment immediately, including calls already in flight "
+          "in a running loop.");
+
     m.def("mechanics_dt", []() { return mechanics_dt; },
           "Mechanics time step (minutes) from the loaded config's <dt_mechanics> -- "
           "a distinct value from diffusion_dt(). Needed for pc.physimess_mechanics(dt), "
           "which expects the same dt PhysiCell's own main.cpp passes it "
           "(PhysiMeSS.cpp self-gates on this value, same pattern update_all_cells() "
           "uses internally for its own mechanics/phenotype timing).");
+
+    m.def("set_mechanics_dt", [](double dt) { mechanics_dt = dt; },
+          "Override the mechanics time step (minutes) set by the loaded config's "
+          "<dt_mechanics>. Note: Cell::update_position()'s Adams-Bashforth "
+          "coefficients are cached in a function-local static on first call and "
+          "never recomputed afterward, so this only takes effect if set before "
+          "the first update_position() call (direct or via run_simulation_step()) "
+          "of the process -- changing it mid-run will not un-latch that cache.");
+
+    m.def("phenotype_dt", []() { return phenotype_dt; },
+          "Phenotype time step (minutes) from the loaded config's <dt_phenotype>");
+
+    m.def("set_phenotype_dt", [](double dt) { phenotype_dt = dt; },
+          "Override the phenotype time step (minutes) set by the loaded config's "
+          "<dt_phenotype>. Affects update_all_cells()'s phenotype-update cadence "
+          "on subsequent run_simulation_step() calls.");
+
+    m.def("intracellular_dt", []() { return intracellular_dt; },
+          "Intracellular time step (minutes) from the loaded config's <dt_intracellular>");
+
+    m.def("set_intracellular_dt", [](double dt) { intracellular_dt = dt; },
+          "Override the intracellular time step (minutes) set by the loaded config's "
+          "<dt_intracellular>. Affects update_all_cells()'s intracellular-model update "
+          "cadence (pre_update_intracellular/post_update_intracellular) on subsequent "
+          "run_simulation_step() calls.");
 
     // ---------------------------------------------------------------
     // save_multicellds(filename_base) -- MultiCellDS v2 snapshot.

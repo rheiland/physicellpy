@@ -53,6 +53,8 @@
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.max_time"><code class="docutils literal notranslate"><span class="pre">max_time()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.diffusion_dt"><code class="docutils literal notranslate"><span class="pre">diffusion_dt()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.mechanics_dt"><code class="docutils literal notranslate"><span class="pre">mechanics_dt()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#physicellpy.intracellular_dt"><code class="docutils literal notranslate"><span class="pre">intracellular_dt()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="#physicellpy.set_intracellular_dt"><code class="docutils literal notranslate"><span class="pre">set_intracellular_dt()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.simulate_2D"><code class="docutils literal notranslate"><span class="pre">simulate_2D()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.config_folder"><code class="docutils literal notranslate"><span class="pre">config_folder()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.load_cells_from_pugixml"><code class="docutils literal notranslate"><span class="pre">load_cells_from_pugixml()</span></code></a></li>
@@ -419,6 +421,18 @@
 <dt class="sig sig-object py" id="physicellpy.mechanics_dt">
 <span class="sig-prename descclassname"><span class="pre">physicellpy.</span></span><span class="sig-name descname"><span class="pre">mechanics_dt</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#physicellpy.mechanics_dt" title="Link to this definition"></a></dt>
 <dd><p>Mechanics time step (minutes) from the loaded config’s &lt;dt_mechanics&gt; – a distinct value from diffusion_dt(). Needed for pc.physimess_mechanics(dt), which expects the same dt PhysiCell’s own main.cpp passes it (PhysiMeSS.cpp self-gates on this value, same pattern update_all_cells() uses internally for its own mechanics/phenotype timing).</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="physicellpy.intracellular_dt">
+<span class="sig-prename descclassname"><span class="pre">physicellpy.</span></span><span class="sig-name descname"><span class="pre">intracellular_dt</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#physicellpy.intracellular_dt" title="Link to this definition"></a></dt>
+<dd><p>Intracellular time step (minutes) from the loaded config’s &lt;dt_intracellular&gt;</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="physicellpy.set_intracellular_dt">
+<span class="sig-prename descclassname"><span class="pre">physicellpy.</span></span><span class="sig-name descname"><span class="pre">set_intracellular_dt</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">arg0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#physicellpy.set_intracellular_dt" title="Link to this definition"></a></dt>
+<dd><p>Override the intracellular time step (minutes) set by the loaded config’s &lt;dt_intracellular&gt;. Affects update_all_cells()’s intracellular-model update cadence (pre_update_intracellular/post_update_intracellular) on subsequent run_simulation_step() calls.</p>
 </dd></dl>
 
 <dl class="py function">
