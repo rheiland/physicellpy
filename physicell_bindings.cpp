@@ -255,6 +255,75 @@ static void python_custom_cell_rule_trampoline(Cell* pCell, Phenotype& phenotype
 
 // See the comment above g_update_phenotype_by_cell for why these are
 // heap-allocated references rather than plain static maps.
+static std::unordered_map<Cell*, py::function> &g_update_velocity_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_update_velocity_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
+
+static void python_update_velocity_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_update_velocity_by_cell.find(pCell);
+    if (it == g_update_velocity_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pCell, py::return_value_policy::reference),
+                    py::cast(&phenotype, py::return_value_policy::reference),
+                    dt);
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicellpy] Python update_velocity callback on cell ID="
+                   << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
+}
+
+// See the comment above g_update_phenotype_by_cell for why these are
+// heap-allocated references rather than plain static maps.
+static std::unordered_map<Cell*, py::function> &g_volume_update_function_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_volume_update_function_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
+
+static void python_volume_update_function_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_volume_update_function_by_cell.find(pCell);
+    if (it == g_volume_update_function_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pCell, py::return_value_policy::reference),
+                    py::cast(&phenotype, py::return_value_policy::reference),
+                    dt);
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicellpy] Python volume_update_function callback on cell ID="
+                   << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
+}
+
+// See the comment above g_update_phenotype_by_cell for why these are
+// heap-allocated references rather than plain static maps.
+static std::unordered_map<Cell*, py::function> &g_update_migration_bias_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_update_migration_bias_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
+
+static void python_update_migration_bias_trampoline(Cell* pCell, Phenotype& phenotype, double dt)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_update_migration_bias_by_cell.find(pCell);
+    if (it == g_update_migration_bias_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pCell, py::return_value_policy::reference),
+                    py::cast(&phenotype, py::return_value_policy::reference),
+                    dt);
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicellpy] Python update_migration_bias callback on cell ID="
+                   << pCell->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
+}
+
+// See the comment above g_update_phenotype_by_cell for why these are
+// heap-allocated references rather than plain static maps.
 static std::unordered_map<Cell*, py::function> &g_contact_function_by_cell =
     *new std::unordered_map<Cell*, py::function>();
 static std::unordered_map<Cell_Definition*, py::function> &g_contact_function_by_definition =
@@ -275,6 +344,33 @@ static void python_contact_function_trampoline(Cell* pMe, Phenotype& phenoMe, Ce
     } catch (py::error_already_set &e) {
         std::cerr << "[physicellpy] Python contact_function callback on cell ID="
                    << pMe->ID << " raised an exception:\n" << e.what() << std::endl;
+    }
+}
+
+// cell_division_function has a different signature from the hooks above --
+// void(Cell* pParent, Cell* pChild), no Phenotype&/dt -- called once at the
+// end of Cell::divide() (core/PhysiCell_cell.cpp), after the child has
+// already been fully created, positioned, and had its phenotype copied from
+// the parent. Keyed by the PARENT cell's address (matching where
+// Cell::divide() reads `this->functions.cell_division_function` from), same
+// as the other per-cell hooks above.
+static std::unordered_map<Cell*, py::function> &g_cell_division_function_by_cell =
+    *new std::unordered_map<Cell*, py::function>();
+static std::unordered_map<Cell_Definition*, py::function> &g_cell_division_function_by_definition =
+    *new std::unordered_map<Cell_Definition*, py::function>();
+
+static void python_cell_division_function_trampoline(Cell* pParent, Cell* pChild)
+{
+    py::gil_scoped_acquire gil;
+    auto it = g_cell_division_function_by_cell.find(pParent);
+    if (it == g_cell_division_function_by_cell.end())
+        return;
+    try {
+        it->second(py::cast(pParent, py::return_value_policy::reference),
+                    py::cast(pChild, py::return_value_policy::reference));
+    } catch (py::error_already_set &e) {
+        std::cerr << "[physicellpy] Python cell_division_function callback on cell ID="
+                   << pParent->ID << " raised an exception:\n" << e.what() << std::endl;
     }
 }
 
@@ -315,6 +411,34 @@ static void sync_cell_hooks_impl()
             auto cb_it = g_custom_cell_rule_by_definition.find(pCD);
             if (cb_it != g_custom_cell_rule_by_definition.end())
                 g_custom_cell_rule_by_cell[pCell] = cb_it->second;
+        }
+        if (pCell->functions.update_velocity == python_update_velocity_trampoline &&
+            g_update_velocity_by_cell.find(pCell) == g_update_velocity_by_cell.end())
+        {
+            auto cb_it = g_update_velocity_by_definition.find(pCD);
+            if (cb_it != g_update_velocity_by_definition.end())
+                g_update_velocity_by_cell[pCell] = cb_it->second;
+        }
+        if (pCell->functions.volume_update_function == python_volume_update_function_trampoline &&
+            g_volume_update_function_by_cell.find(pCell) == g_volume_update_function_by_cell.end())
+        {
+            auto cb_it = g_volume_update_function_by_definition.find(pCD);
+            if (cb_it != g_volume_update_function_by_definition.end())
+                g_volume_update_function_by_cell[pCell] = cb_it->second;
+        }
+        if (pCell->functions.update_migration_bias == python_update_migration_bias_trampoline &&
+            g_update_migration_bias_by_cell.find(pCell) == g_update_migration_bias_by_cell.end())
+        {
+            auto cb_it = g_update_migration_bias_by_definition.find(pCD);
+            if (cb_it != g_update_migration_bias_by_definition.end())
+                g_update_migration_bias_by_cell[pCell] = cb_it->second;
+        }
+        if (pCell->functions.cell_division_function == python_cell_division_function_trampoline &&
+            g_cell_division_function_by_cell.find(pCell) == g_cell_division_function_by_cell.end())
+        {
+            auto cb_it = g_cell_division_function_by_definition.find(pCD);
+            if (cb_it != g_cell_division_function_by_definition.end())
+                g_cell_division_function_by_cell[pCell] = cb_it->second;
         }
         if (pCell->functions.contact_function == python_contact_function_trampoline &&
             g_contact_function_by_cell.find(pCell) == g_contact_function_by_cell.end())
@@ -752,6 +876,46 @@ PYBIND11_MODULE(physicellpy, m)
             g_custom_cell_rule_by_definition.erase(&cd);
             cd.functions.custom_cell_rule = NULL;
         }, "Unregister the custom_cell_rule hook set by set_custom_cell_rule()")
+        .def("set_update_velocity", [](Cell_Definition &cd, py::function f) {
+            g_update_velocity_by_definition[&cd] = f;
+            cd.functions.update_velocity = python_update_velocity_trampoline;
+        }, "Register a Python callable update_velocity(cell, phenotype, dt) hook, replacing "
+           "the standard adhesion/repulsion/motility velocity update, applied to every future "
+           "create_cell() call against this definition.")
+        .def("clear_update_velocity", [](Cell_Definition &cd) {
+            g_update_velocity_by_definition.erase(&cd);
+            cd.functions.update_velocity = NULL;
+        }, "Unregister the update_velocity hook set by set_update_velocity()")
+        .def("set_volume_update_function", [](Cell_Definition &cd, py::function f) {
+            g_volume_update_function_by_definition[&cd] = f;
+            cd.functions.volume_update_function = python_volume_update_function_trampoline;
+        }, "Register a Python callable volume_update_function(cell, phenotype, dt) hook, "
+           "replacing the standard volume-growth model, applied to every future "
+           "create_cell() call against this definition.")
+        .def("clear_volume_update_function", [](Cell_Definition &cd) {
+            g_volume_update_function_by_definition.erase(&cd);
+            cd.functions.volume_update_function = NULL;
+        }, "Unregister the volume_update_function hook set by set_volume_update_function()")
+        .def("set_update_migration_bias", [](Cell_Definition &cd, py::function f) {
+            g_update_migration_bias_by_definition[&cd] = f;
+            cd.functions.update_migration_bias = python_update_migration_bias_trampoline;
+        }, "Register a Python callable update_migration_bias(cell, phenotype, dt) hook, "
+           "applied to every future create_cell() call against this definition.")
+        .def("clear_update_migration_bias", [](Cell_Definition &cd) {
+            g_update_migration_bias_by_definition.erase(&cd);
+            cd.functions.update_migration_bias = NULL;
+        }, "Unregister the update_migration_bias hook set by set_update_migration_bias()")
+        .def("set_cell_division_function", [](Cell_Definition &cd, py::function f) {
+            g_cell_division_function_by_definition[&cd] = f;
+            cd.functions.cell_division_function = python_cell_division_function_trampoline;
+        }, "Register a Python callable cell_division_function(parent_cell, child_cell) hook, "
+           "called once at the end of every division against every cell created from this "
+           "definition (the child has already been fully created, positioned, and had its "
+           "phenotype copied from the parent by the time this runs).")
+        .def("clear_cell_division_function", [](Cell_Definition &cd) {
+            g_cell_division_function_by_definition.erase(&cd);
+            cd.functions.cell_division_function = NULL;
+        }, "Unregister the cell_division_function hook set by set_cell_division_function()")
         .def("set_contact_function", [](Cell_Definition &cd, py::function f) {
             g_contact_function_by_definition[&cd] = f;
             cd.functions.contact_function = python_contact_function_trampoline;
@@ -830,8 +994,13 @@ PYBIND11_MODULE(physicellpy, m)
             [](Cell &c, std::vector<double> pos) { c.assign_position(pos[0], pos[1], pos[2]); },
             "[x, y, z] position (micron). Setting this re-indexes the cell into "
             "the correct mechanics voxel, unlike writing c.position[i] in place.")
-        .def_property_readonly("velocity", [](Cell &c) { return c.velocity; },
-             "Current [vx, vy, vz] velocity (micron/min), from adhesion/repulsion/motility")
+        .def_property("velocity",
+            [](Cell &c) { return c.velocity; },
+            [](Cell &c, std::vector<double> vel) { c.velocity = vel; },
+            "Current [vx, vy, vz] velocity (micron/min). Normally set by the "
+            "adhesion/repulsion/motility mechanics update each step; settable "
+            "directly for a custom update_velocity() hook (see set_update_velocity) "
+            "or before calling update_position(dt) to move the cell explicitly.")
         .def_readonly("state", &Cell::state,
              "This cell's CellState -- attachments, neighbors, orientation, pressure")
         .def_readwrite("phenotype", &Cell::phenotype, "This cell's live Phenotype")
@@ -909,6 +1078,44 @@ PYBIND11_MODULE(physicellpy, m)
             g_custom_cell_rule_by_cell.erase(&c);
             c.functions.custom_cell_rule = NULL;
         }, "Unregister the per-cell custom_cell_rule hook set by set_custom_cell_rule()")
+        .def("set_update_velocity", [](Cell &c, py::function f) {
+            g_update_velocity_by_cell[&c] = f;
+            c.functions.update_velocity = python_update_velocity_trampoline;
+        }, "Register a Python callable update_velocity(cell, phenotype, dt) hook, replacing "
+           "the standard adhesion/repulsion/motility velocity update, for this cell only.")
+        .def("clear_update_velocity", [](Cell &c) {
+            g_update_velocity_by_cell.erase(&c);
+            c.functions.update_velocity = NULL;
+        }, "Unregister the per-cell update_velocity hook set by set_update_velocity()")
+        .def("set_volume_update_function", [](Cell &c, py::function f) {
+            g_volume_update_function_by_cell[&c] = f;
+            c.functions.volume_update_function = python_volume_update_function_trampoline;
+        }, "Register a Python callable volume_update_function(cell, phenotype, dt) hook, "
+           "replacing the standard volume-growth model, for this cell only.")
+        .def("clear_volume_update_function", [](Cell &c) {
+            g_volume_update_function_by_cell.erase(&c);
+            c.functions.volume_update_function = NULL;
+        }, "Unregister the per-cell volume_update_function hook set by set_volume_update_function()")
+        .def("set_update_migration_bias", [](Cell &c, py::function f) {
+            g_update_migration_bias_by_cell[&c] = f;
+            c.functions.update_migration_bias = python_update_migration_bias_trampoline;
+        }, "Register a Python callable update_migration_bias(cell, phenotype, dt) hook "
+           "for this cell only.")
+        .def("clear_update_migration_bias", [](Cell &c) {
+            g_update_migration_bias_by_cell.erase(&c);
+            c.functions.update_migration_bias = NULL;
+        }, "Unregister the per-cell update_migration_bias hook set by set_update_migration_bias()")
+        .def("set_cell_division_function", [](Cell &c, py::function f) {
+            g_cell_division_function_by_cell[&c] = f;
+            c.functions.cell_division_function = python_cell_division_function_trampoline;
+        }, "Register a Python callable cell_division_function(parent_cell, child_cell) hook, "
+           "called once at the end of this cell's division (the child has already been "
+           "fully created, positioned, and had its phenotype copied from the parent by the "
+           "time this runs), for this cell only.")
+        .def("clear_cell_division_function", [](Cell &c) {
+            g_cell_division_function_by_cell.erase(&c);
+            c.functions.cell_division_function = NULL;
+        }, "Unregister the per-cell cell_division_function hook set by set_cell_division_function()")
         .def("set_contact_function", [](Cell &c, py::function f) {
             g_contact_function_by_cell[&c] = f;
             c.functions.contact_function = python_contact_function_trampoline;
@@ -1270,6 +1477,18 @@ PYBIND11_MODULE(physicellpy, m)
         auto ccr_it = g_custom_cell_rule_by_definition.find(&def);
         if (ccr_it != g_custom_cell_rule_by_definition.end())
             g_custom_cell_rule_by_cell[pNew] = ccr_it->second;
+        auto uv_it = g_update_velocity_by_definition.find(&def);
+        if (uv_it != g_update_velocity_by_definition.end())
+            g_update_velocity_by_cell[pNew] = uv_it->second;
+        auto vuf_it = g_volume_update_function_by_definition.find(&def);
+        if (vuf_it != g_volume_update_function_by_definition.end())
+            g_volume_update_function_by_cell[pNew] = vuf_it->second;
+        auto umb_it = g_update_migration_bias_by_definition.find(&def);
+        if (umb_it != g_update_migration_bias_by_definition.end())
+            g_update_migration_bias_by_cell[pNew] = umb_it->second;
+        auto cdf_it = g_cell_division_function_by_definition.find(&def);
+        if (cdf_it != g_cell_division_function_by_definition.end())
+            g_cell_division_function_by_cell[pNew] = cdf_it->second;
         auto cf_it = g_contact_function_by_definition.find(&def);
         if (cf_it != g_contact_function_by_definition.end())
             g_contact_function_by_cell[pNew] = cf_it->second;
@@ -1284,6 +1503,10 @@ PYBIND11_MODULE(physicellpy, m)
         // already-deleted cell.
         g_update_phenotype_by_cell.erase(c);
         g_custom_cell_rule_by_cell.erase(c);
+        g_update_velocity_by_cell.erase(c);
+        g_volume_update_function_by_cell.erase(c);
+        g_update_migration_bias_by_cell.erase(c);
+        g_cell_division_function_by_cell.erase(c);
         g_contact_function_by_cell.erase(c);
         delete_cell(c);
     }, "Mark a cell for deletion via PhysiCell's own bookkeeping");
