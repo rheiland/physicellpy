@@ -1344,6 +1344,19 @@ PYBIND11_MODULE(physicellpy, m)
        "cells (see sync_cell_hooks()), then current_time += diffusion_dt. Call "
        "this from a Python loop to actually step the simulation forward.");
 
+    m.def("sim_step_no_diffusion", []() {
+        ((Cell_Container *)microenvironment.agent_container)->update_all_cells(PhysiCell_globals.current_time);
+        {
+            py::gil_scoped_acquire gil;
+            sync_cell_hooks_impl();
+        }
+        PhysiCell_globals.current_time += diffusion_dt;
+    }, py::call_guard<py::gil_scoped_release>(),
+       "Same as run_simulation_step(), but skips microenvironment.simulate_diffusion_decay() "
+       "-- cell mechanics/phenotype update, hook backfill, then current_time += diffusion_dt "
+       "only. For simulations that don't use the microenvironment (no substrates to diffuse) "
+       "or want to advance time/mechanics without paying for a diffusion solve.");
+
     m.def("current_time", []() { return PhysiCell_globals.current_time; },
           "Current simulation time (minutes), as advanced by run_simulation_step()");
 
