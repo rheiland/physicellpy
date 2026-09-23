@@ -1,0 +1,87 @@
+name: Copy release wheels to public repo
+
+# Manual-only: copies every .whl asset from one of THIS (private) repo's
+# GitHub Releases (see release-wheels.yml, which builds and attaches them)
+# into a Release of the same name on the public mirror repo
+# rheiland/physicellpy_test, so `pip install <wheel-url>` works there with
+# no authentication -- the whole reason physicellpy_test exists, since this
+# repo's own release assets need an authenticated download while it's
+# private (see README.md).
+#
+# Requires a repo secret PUBLIC_REPO_TOKEN: a Personal Access Token (classic
+# "repo" scope, or fine-grained with Contents: Read and write on
+# rheiland/physicellpy_test) belonging to an account with push access to
+# that repo. The default GITHUB_TOKEN this workflow otherwise runs with is
+# scoped to THIS repo only and cannot create releases or upload assets on a
+# different one. Add it under Settings -> Secrets and variables -> Actions.
+#
+# Re-running against the same dest_tag overwrites (--clobber) whatever
+# wheels are already attached there with the current source assets.
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_tag:
+        description: "Release tag in THIS repo to copy wheels from (blank = latest release)"
+        required: false
+        default: ""
+      dest_tag:
+        description: "Release tag to create/update in physicellpy_test (blank = reuse source_tag)"
+        required: false
+        default: ""
+
+jobs:
+  copy-wheels:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read   # only need to read this repo's own release assets
+    steps:
+      - name: Resolve source and destination tags
+        id: tags
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SOURCE_TAG="${{ github.event.inputs.source_tag }}"
+          if [ -z "$SOURCE_TAG" ]; then
+            SOURCE_TAG=$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName)
+          fi
+
+          DEST_TAG="${{ github.event.inputs.dest_tag }}"
+          if [ -z "$DEST_TAG" ]; then
+            DEST_TAG="$SOURCE_TAG"
+          fi
+
+          echo "source_tag=$SOURCE_TAG" >> "$GITHUB_OUTPUT"
+          echo "dest_tag=$DEST_TAG" >> "$GITHUB_OUTPUT"
+          echo "Copying wheels from ${{ github.repository }}@$SOURCE_TAG to rheiland/physicellpy_test@$DEST_TAG"
+
+      - name: Download wheels from this repo's release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p dist
+          gh release download "${{ steps.tags.outputs.source_tag }}" \
+            --repo "${{ github.repository }}" \
+            --pattern "*.whl" \
+            --dir dist
+          ls -la dist
+
+      - name: Create destination release if it doesn't exist yet
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          DEST_TAG="${{ steps.tags.outputs.dest_tag }}"
+          if ! gh release view "$DEST_TAG" --repo rheiland/physicellpy_test >/dev/null 2>&1; then
+            gh release create "$DEST_TAG" \
+              --repo rheiland/physicellpy_test \
+              --title "$DEST_TAG" \
+              --notes "Wheels copied from ${{ github.repository }}@${{ steps.tags.outputs.source_tag }} by copy-wheels-to-public.yml"
+          fi
+
+      - name: Upload wheels to the public repo's release
+        env:
+          GH_TOKEN: ${{ secrets.PUBLIC_REPO_TOKEN }}
+        run: |
+          gh release upload "${{ steps.tags.outputs.dest_tag }}" dist/*.whl \
+            --repo rheiland/physicellpy_test \
+            --clobber
