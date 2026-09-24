@@ -507,6 +507,11 @@ PYBIND11_MODULE(physicellpy, m)
              "Rate (1/min) the cytoplasmic solid volume relaxes toward its target")
         .def_readwrite("nuclear_biomass_change_rate", &Volume::nuclear_biomass_change_rate,
              "Rate (1/min) the nuclear solid volume relaxes toward its target")
+        .def_readwrite("fluid_change_rate", &Volume::fluid_change_rate,
+             "Rate (1/min) the fluid volume relaxes toward fluid_fraction * total -- "
+             "independent of cytoplasmic_biomass_change_rate/nuclear_biomass_change_rate "
+             "(those only govern the two SOLID components); a nonzero rate here alone is "
+             "enough to keep growing total volume even with both of those zeroed.")
         .def("divide", &Volume::divide,
              "Halve every volume component -- called on both daughter cells at division")
         .def("multiply_by_ratio", &Volume::multiply_by_ratio,
@@ -526,6 +531,9 @@ PYBIND11_MODULE(physicellpy, m)
     // Mechanics
     // ---------------------------------------------------------------
     py::class_<Mechanics>(m, "Mechanics")
+        .def_readwrite("attachment_elastic_constant", &Mechanics::attachment_elastic_constant,
+             "Spring constant (1/min) of the elastic pull between attached cells -- "
+             "used by standard_elastic_contact_function()")
         .def_readwrite("cell_cell_adhesion_strength", &Mechanics::cell_cell_adhesion_strength,
              "Cell-cell adhesion coefficient alpha_i (micron/min) -- the grammar's "
              "'cell-cell adhesion' behavior; reference value 0.4 micron/min "
@@ -563,7 +571,12 @@ PYBIND11_MODULE(physicellpy, m)
              "fully directed along migration_bias_direction; reference value 0.5")
         .def_readwrite("migration_bias_direction", &Motility::migration_bias_direction,
              "Unit vector d_bias the cell's motility is biased toward (e.g. a "
-             "chemotactic gradient direction)");
+             "chemotactic gradient direction)")
+        .def_readwrite("chemotaxis_index", &Motility::chemotaxis_index,
+             "Index of the substrate whose gradient standard chemotaxis follows "
+             "(<motility><options><chemotaxis><substrate>)")
+        .def_readwrite("chemotaxis_direction", &Motility::chemotaxis_direction,
+             "+1 to move up the chemotaxis substrate's gradient, -1 to move down it");
 
     // ---------------------------------------------------------------
     // Death (very stripped-down -- Death actually holds a vector of
@@ -1051,6 +1064,17 @@ PYBIND11_MODULE(physicellpy, m)
             return py::array_t<double>({ (py::ssize_t) vec.size() }, { sizeof(double) },
                                         vec.data(), keep_alive);
         }, "Zero-copy view of the local substrate concentrations at this cell's voxel")
+        .def("nearest_gradient", [](Cell &c, int substrate_index) {
+            return std::vector<double>(c.nearest_gradient(substrate_index));
+        }, py::arg("substrate_index"),
+           "[gx, gy, gz] gradient of the given substrate at this cell's voxel (a copy). "
+           "Requires <calculate_gradients> in the config.")
+        .def("nearby_interacting_cells", [](Cell &c) {
+            return c.nearby_interacting_cells();
+        }, py::return_value_policy::reference,
+           "Cells within interaction distance of this cell (PhysiCell's "
+           "Cell::nearby_interacting_cells(), a superset-style query over the "
+           "mechanics voxels -- not the same list as state.neighbors)")
         .def("__repr__", [](Cell &c) {
             return "<Cell ID=" + std::to_string(c.ID) + " type='" + c.type_name + "'>";
         })
@@ -1592,14 +1616,19 @@ PYBIND11_MODULE(physicellpy, m)
 
     // ---------------------------------------------------------------
     // attach_cells()/detach_cells() -- generic (non-spring) attachments.
-    // These just push/pop each other onto Cell_State::attached_cells;
-    // see PhysiCell_cell.cpp for the spring-attachment variants, which
-    // are intentionally not wrapped here.
+    // These just push/pop each other onto Cell_State::attached_cells.
+    // attach_cells_as_spring()/detach_cells_as_spring() are the
+    // spring-linked variants -- push/pop Cell_State::spring_attachments
+    // instead (read from Python via cell.state.spring_attachments).
     // ---------------------------------------------------------------
     m.def("attach_cells", &PhysiCell::attach_cells, py::arg("cell_1"), py::arg("cell_2"),
        "Add each cell to the other's attached_cells list");
     m.def("detach_cells", &PhysiCell::detach_cells, py::arg("cell_1"), py::arg("cell_2"),
        "Remove each cell from the other's attached_cells list, if present");
+    m.def("attach_cells_as_spring", &PhysiCell::attach_cells_as_spring, py::arg("cell_1"), py::arg("cell_2"),
+       "Add each cell to the other's spring_attachments list");
+    m.def("detach_cells_as_spring", &PhysiCell::detach_cells_as_spring, py::arg("cell_1"), py::arg("cell_2"),
+       "Remove each cell from the other's spring_attachments list, if present");
 
     // ---------------------------------------------------------------
     // User_Parameters -- the global <user_parameters> block from the
@@ -1669,6 +1698,17 @@ PYBIND11_MODULE(physicellpy, m)
     }, "Set a named behavior's parameter value for this cell, e.g. "
        "set_single_behavior(cell, 'cycle entry', rate) or "
        "set_single_behavior(cell, 'custom:oncoprotein', p) (writes cell.custom_data['oncoprotein']).");
+
+    m.def("standard_elastic_contact_function",
+          [](Cell *pC1, Phenotype &p1, Cell *pC2, Phenotype &p2, double dt) {
+              standard_elastic_contact_function(pC1, p1, pC2, p2, dt);
+          },
+          py::arg("cell"), py::arg("phenotype"), py::arg("other_cell"),
+          py::arg("other_phenotype"), py::arg("dt"),
+          "PhysiCell's spring-like elastic pull toward an attached cell (adds "
+          "attachment_elastic_constant * displacement to this cell's velocity). Call it "
+          "from a set_contact_function() hook, which PhysiCell invokes once per entry "
+          "in cell.state.attached_cells.");
 
     m.def("update_cell_and_death_parameters_O2_based",
           [](Cell *pCell, Phenotype &phenotype, double dt) {
