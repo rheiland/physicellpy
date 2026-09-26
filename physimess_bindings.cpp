@@ -99,7 +99,7 @@ void add_physimess_bindings(py::module_ &m)
           "on a static last-update-time (same pattern Cell_Container::update_all_cells "
           "uses internally), so it's safe to call unconditionally every "
           "diffusion step -- matches main.cpp's own call site exactly: "
-          "pc.physimess_mechanics(pc.mechanics_dt()) right before pc.run_simulation_step().");
+          "pc.physimess_mechanics(pc.mechanics_dt()) right before pc.step().");
 
     m.def("remove_physimess_out_of_bounds_fibres", []() { remove_physimess_out_of_bounds_fibres(); },
           "Delete any fibre still out-of-bounds after check_out_of_bounds()'s re-roll "

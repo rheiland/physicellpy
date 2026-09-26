@@ -162,11 +162,11 @@ static std::vector<std::string> (*resolve_cell_coloring_function(const std::stri
 //    before touching any Python object, which also serializes Python-side
 //    execution across threads -- an unavoidable cost of calling into
 //    Python from a parallel region, not a bug. The other half of this: the
-//    calling Python thread (running run_simulation_step()) must RELEASE
+//    calling Python thread (running step()) must RELEASE
 //    the GIL first, or the worker threads calling gil_scoped_acquire would
 //    deadlock waiting for a GIL the main thread never gives up while it's
 //    blocked inside the C++ call. See py::call_guard<py::gil_scoped_release>()
-//    on run_simulation_step()'s binding below.
+//    on step()'s binding below.
 //
 // 2. Reference semantics. pybind11's default cast policy for an lvalue
 //    reference/value (not a pointer) is to COPY -- so naively passing
@@ -377,7 +377,7 @@ static void python_cell_division_function_trampoline(Cell* pParent, Cell* pChild
 // Backfills Python phenotype hooks onto daughter cells created by division
 // -- see the comment on the sync_cell_hooks() binding below for why this is
 // needed at all. Factored out here (rather than left as a lambda body) so
-// run_simulation_step() can also call it on every step: relying on Python
+// step() can also call it on every step: relying on Python
 // code to remember a separate sync_cell_hooks() call proved to be a sharp
 // edge in practice -- every hook-using test/example script in this repo
 // initially forgot it, and the resulting bug is severe and silent (daughter
@@ -462,7 +462,7 @@ PYBIND11_MODULE(physicellpy, m)
               "188) -- see doc/Cell_grammar_supp.pdf in the source repository "
               "for the full reference-parameter tables cited in these classes' "
               "docstrings. Start with initialize(), then create_cell()/"
-              "setup_tissue() and run_simulation_step().";
+              "setup_tissue() and step().";
 
     add_microenvironment_bindings(m);
 
@@ -1321,7 +1321,7 @@ PYBIND11_MODULE(physicellpy, m)
        "project's own setup_tissue(), this doesn't reference any cell type by name.");
 
     // ---------------------------------------------------------------
-    // run_simulation_step() -- advance the simulation by one diffusion_dt.
+    // step() -- advance the simulation by one diffusion_dt.
     //
     // This is the "biggest gotcha" the README warns about: PhysiCell's
     // actual time-stepping normally lives entirely in main.cpp's while
@@ -1347,7 +1347,7 @@ PYBIND11_MODULE(physicellpy, m)
     // a guaranteed deadlock. Harmless, and mildly beneficial, when no
     // Python hooks are registered.
     // ---------------------------------------------------------------
-    m.def("run_simulation_step", []() {
+    m.def("step", []() {
         microenvironment.simulate_diffusion_decay(diffusion_dt);
         ((Cell_Container *)microenvironment.agent_container)->update_all_cells(PhysiCell_globals.current_time);
         {
@@ -1368,7 +1368,7 @@ PYBIND11_MODULE(physicellpy, m)
        "cells (see sync_cell_hooks()), then current_time += diffusion_dt. Call "
        "this from a Python loop to actually step the simulation forward.");
 
-    m.def("sim_step_no_diffusion", []() {
+    m.def("step_no_diffusion", []() {
         ((Cell_Container *)microenvironment.agent_container)->update_all_cells(PhysiCell_globals.current_time);
         {
             py::gil_scoped_acquire gil;
@@ -1376,13 +1376,13 @@ PYBIND11_MODULE(physicellpy, m)
         }
         PhysiCell_globals.current_time += diffusion_dt;
     }, py::call_guard<py::gil_scoped_release>(),
-       "Same as run_simulation_step(), but skips microenvironment.simulate_diffusion_decay() "
+       "Same as step(), but skips microenvironment.simulate_diffusion_decay() "
        "-- cell mechanics/phenotype update, hook backfill, then current_time += diffusion_dt "
        "only. For simulations that don't use the microenvironment (no substrates to diffuse) "
        "or want to advance time/mechanics without paying for a diffusion solve.");
 
     m.def("current_time", []() { return PhysiCell_globals.current_time; },
-          "Current simulation time (minutes), as advanced by run_simulation_step()");
+          "Current simulation time (minutes), as advanced by step()");
 
     m.def("max_time", []() { return PhysiCell_settings.max_time; },
           "Simulation end time (minutes) from the loaded config's <max_time>");
@@ -1392,7 +1392,7 @@ PYBIND11_MODULE(physicellpy, m)
 
     m.def("set_diffusion_dt", [](double dt) { diffusion_dt = dt; },
           "Override the diffusion time step (minutes) set by the loaded config's "
-          "<dt_diffusion>. Affects run_simulation_step()'s diffusion/decay and its "
+          "<dt_diffusion>. Affects step()'s diffusion/decay and its "
           "current_time increment immediately, including calls already in flight "
           "in a running loop.");
 
@@ -1408,7 +1408,7 @@ PYBIND11_MODULE(physicellpy, m)
           "<dt_mechanics>. Note: Cell::update_position()'s Adams-Bashforth "
           "coefficients are cached in a function-local static on first call and "
           "never recomputed afterward, so this only takes effect if set before "
-          "the first update_position() call (direct or via run_simulation_step()) "
+          "the first update_position() call (direct or via step()) "
           "of the process -- changing it mid-run will not un-latch that cache.");
 
     m.def("phenotype_dt", []() { return phenotype_dt; },
@@ -1417,7 +1417,7 @@ PYBIND11_MODULE(physicellpy, m)
     m.def("set_phenotype_dt", [](double dt) { phenotype_dt = dt; },
           "Override the phenotype time step (minutes) set by the loaded config's "
           "<dt_phenotype>. Affects update_all_cells()'s phenotype-update cadence "
-          "on subsequent run_simulation_step() calls.");
+          "on subsequent step() calls.");
 
     m.def("intracellular_dt", []() { return intracellular_dt; },
           "Intracellular time step (minutes) from the loaded config's <dt_intracellular>");
@@ -1426,7 +1426,7 @@ PYBIND11_MODULE(physicellpy, m)
           "Override the intracellular time step (minutes) set by the loaded config's "
           "<dt_intracellular>. Affects update_all_cells()'s intracellular-model update "
           "cadence (pre_update_intracellular/post_update_intracellular) on subsequent "
-          "run_simulation_step() calls.");
+          "step() calls.");
 
     // ---------------------------------------------------------------
     // save_multicellds(filename_base) -- MultiCellDS v2 snapshot.
@@ -1599,13 +1599,13 @@ PYBIND11_MODULE(physicellpy, m)
     // installed, no matching side-table entry -- and backfills it from the
     // cell's own Cell_Definition (via cell_definitions_by_type), the same
     // callback CellDefinition.set_update_phenotype() etc. registered.
-    // Call periodically (e.g. once per run_simulation_step() call) in any
+    // Call periodically (e.g. once per step() call) in any
     // simulation where cells actually divide and you're relying on
     // per-definition (not per-cell) hook registration.
     // ---------------------------------------------------------------
     m.def("sync_cell_hooks", []() { sync_cell_hooks_impl(); },
        "Backfill Python phenotype hooks (registered via CellDefinition.set_update_phenotype() "
-       "etc.) onto daughter cells created by division since the last call. run_simulation_step() "
+       "etc.) onto daughter cells created by division since the last call. step() "
        "already calls this automatically every step, so you normally don't need to call it "
        "yourself -- kept as a standalone function for callers advancing time some other way.");
 

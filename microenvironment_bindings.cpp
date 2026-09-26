@@ -58,7 +58,7 @@ void add_microenvironment_bindings(py::module_ &m)
         .def("find_density_index", &Microenvironment::find_density_index,
              "Index of the named substrate (as registered in the config's "
              "<microenvironment_setup>), or -1 if no substrate has this name")
-        // Same call run_simulation_step() makes internally every step --
+        // Same call step() makes internally every step --
         // exposed directly too, for scripts that need diffusion/decay
         // without the mechanics/phenotype update that call also does (e.g.
         // pre-conditioning a microenvironment's substrate fields before
