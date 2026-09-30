@@ -50,10 +50,12 @@ jobs:
       # cp314 entries at all, see build-macos-wheels.yml's comment for the
       # full investigation (checked several cibuildwheel releases
       # directly; no released version pins exactly 3.14.6, 4.2.1 is the
-      # latest and pulls 3.14.7).
+      # latest and pulls 3.14.7). Same version's build-platforms.toml also
+      # has cp315 entries already (pulls the 3.15.0rc2 installer -- 3.15
+      # hadn't reached a final release yet as of this writing).
       - uses: pypa/cibuildwheel@v4.2.1
         env:
-          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-*"
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-macos-${{ matrix.os }}
@@ -66,9 +68,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: pypa/cibuildwheel@v2.21
+      # v4.2.1, not v2.21 -- see the macOS job's comment above: v2.21's
+      # build-platforms.toml predates both cp314 and cp315, so it would
+      # silently build neither no matter what CIBW_BUILD says.
+      - uses: pypa/cibuildwheel@v4.2.1
         env:
           CIBW_ARCHS_LINUX: x86_64
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
       - uses: actions/upload-artifact@v4
         with:
           name: wheels-linux
@@ -81,10 +87,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - uses: pypa/cibuildwheel@v2.21
+      # v4.2.1, not v2.21 -- see the macOS job's comment above: v2.21's
+      # build-platforms.toml predates both cp314 and cp315, so it would
+      # silently build neither no matter what CIBW_BUILD says.
+      - uses: pypa/cibuildwheel@v4.2.1
         env:
           CIBW_PLATFORM: windows
           CIBW_ARCHS: AMD64
+          CIBW_BUILD: "cp310-* cp311-* cp312-* cp313-* cp314-* cp315-*"
           CIBW_BEFORE_BUILD: "pip install delvewheel"
           CIBW_REPAIR_WHEEL_COMMAND: "delvewheel repair -w {dest_dir} {wheel}"
       - uses: actions/upload-artifact@v4
