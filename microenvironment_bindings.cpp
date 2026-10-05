@@ -71,6 +71,109 @@ void add_microenvironment_bindings(py::module_ &m)
              "Advance substrate diffusion/decay by dt, without touching any cells")
         .def("density_name", [](Microenvironment &M, int i) { return M.density_names[i]; },
              "Name of the substrate at this index")
+
+        // ---------------------------------------------------------------
+        // Dirichlet conditions -- fix a voxel's substrate concentration(s)
+        // to a constant value every diffusion step (e.g. a vessel/boundary
+        // source). add_dirichlet_node()/update_dirichlet_node() set WHAT
+        // value(s) a voxel holds; set_substrate_dirichlet_activation()
+        // separately controls WHETHER that value is actually enforced, per
+        // substrate (BioFVM_microenvironment.cpp keeps these as two
+        // independent flags -- a voxel can hold a stored Dirichlet value
+        // for a substrate while that substrate's activation is off, in
+        // which case nothing is enforced there).
+        //
+        // apply_dirichlet_conditions() itself is exposed mainly for manual/
+        // immediate use -- every diffusion solver in BioFVM_solvers.cpp
+        // already calls it once per simulate_diffusion_decay()/step(), so
+        // you don't need to call it yourself in a normal simulation loop.
+        // ---------------------------------------------------------------
+        .def("add_dirichlet_node", [](Microenvironment &M, int voxel_index, std::vector<double> value) {
+            M.add_dirichlet_node(voxel_index, value);
+        }, py::arg("voxel_index"), py::arg("value"),
+           "Mark a voxel as a Dirichlet node and set its per-substrate value vector "
+           "(length number_of_densities, ordered by substrate index). Does NOT touch "
+           "that substrate's activation flags -- see set_substrate_dirichlet_activation().")
+
+        .def("update_dirichlet_node", [](Microenvironment &M, int voxel_index, std::vector<double> new_value) {
+            M.update_dirichlet_node(voxel_index, new_value);
+        }, py::arg("voxel_index"), py::arg("new_value"),
+           "Replace a Dirichlet voxel's whole per-substrate value vector (same effect "
+           "as add_dirichlet_node() -- separate call upstream for readability only).")
+
+        .def("update_dirichlet_node", [](Microenvironment &M, int voxel_index, int substrate_index, double new_value) {
+            M.update_dirichlet_node(voxel_index, substrate_index, new_value);
+        }, py::arg("voxel_index"), py::arg("substrate_index"), py::arg("new_value"),
+           "Set one substrate's Dirichlet value at one voxel, and force that "
+           "substrate's activation flag on at this voxel (unlike the whole-vector "
+           "overload above, which leaves activation flags alone).")
+
+        .def("remove_dirichlet_node", &Microenvironment::remove_dirichlet_node,
+             py::arg("voxel_index"),
+             "Stop enforcing a Dirichlet condition at this voxel (clears is_Dirichlet; "
+             "the stored value vector from add_dirichlet_node() is left in place, so "
+             "re-adding this voxel later without a new value reuses the old one).")
+
+        .def("set_substrate_dirichlet_activation", [](Microenvironment &M, int substrate_index, bool new_value) {
+            M.set_substrate_dirichlet_activation(substrate_index, new_value);
+        }, py::arg("substrate_index"), py::arg("new_value"),
+           "Turn one substrate's Dirichlet enforcement on/off at EVERY voxel in the "
+           "mesh (an O(number_of_voxels) call), regardless of whether each voxel is "
+           "actually a Dirichlet node. Also sets the substrate-wide default.")
+
+        .def("set_substrate_dirichlet_activation", [](Microenvironment &M, int substrate_index, int voxel_index, bool new_value) {
+            M.set_substrate_dirichlet_activation(substrate_index, voxel_index, new_value);
+        }, py::arg("substrate_index"), py::arg("voxel_index"), py::arg("new_value"),
+           "Turn one substrate's Dirichlet enforcement on/off at just one voxel.")
+
+        .def("set_substrate_dirichlet_activation", [](Microenvironment &M, int voxel_index, std::vector<bool> new_value) {
+            M.set_substrate_dirichlet_activation(voxel_index, new_value);
+        }, py::arg("voxel_index"), py::arg("new_value"),
+           "Replace a voxel's whole per-substrate Dirichlet activation vector at once "
+           "(length number_of_densities, ordered by substrate index).")
+
+        .def("apply_dirichlet_conditions", &Microenvironment::apply_dirichlet_conditions,
+             py::call_guard<py::gil_scoped_release>(),
+             "Immediately write every active Dirichlet voxel's stored value(s) into "
+             "the substrate field. Already called automatically once per "
+             "simulate_diffusion_decay()/step() by every solver in BioFVM_solvers.cpp -- "
+             "call this yourself only to force values in right away (e.g. right after "
+             "setup, before the first diffusion step runs).")
+
+        .def("get_substrate_dirichlet_activation", [](Microenvironment &M, int substrate_index) {
+            return M.get_substrate_dirichlet_activation(substrate_index);
+        }, py::arg("substrate_index"),
+           "Whether this substrate's Dirichlet enforcement is on by the substrate-wide "
+           "default set by the 1-arg set_substrate_dirichlet_activation() -- NOT "
+           "necessarily what's active at any specific voxel if it was overridden "
+           "per-voxel since.")
+
+        .def("get_substrate_dirichlet_activation", [](Microenvironment &M, int substrate_index, int voxel_index) {
+            return M.get_substrate_dirichlet_activation(substrate_index, voxel_index);
+        }, py::arg("substrate_index"), py::arg("voxel_index"),
+           "Whether this substrate's Dirichlet enforcement is currently on at this "
+           "specific voxel.")
+
+        .def("get_substrate_dirichlet_value", [](Microenvironment &M, int substrate_index, int voxel_index) {
+            return M.get_substrate_dirichlet_value(substrate_index, voxel_index);
+        }, py::arg("substrate_index"), py::arg("voxel_index"),
+           "This substrate's stored Dirichlet value at this voxel (set by "
+           "add_dirichlet_node()/update_dirichlet_node()), regardless of whether "
+           "it's currently activated. NOTE: the underlying C++ function "
+           "(BioFVM_microenvironment.cpp, self-flagged there as 'TODO? fix confusing "
+           "swapped usage of args') takes substrate_index before voxel_index, the "
+           "opposite order you'd guess from array indexing -- this wrapper keeps that "
+           "same order so it matches get_substrate_dirichlet_activation()'s 2-arg "
+           "overload above.")
+
+        .def("is_dirichlet_node", [](Microenvironment &M, int voxel_index) {
+            return M.is_dirichlet_node(voxel_index);
+        }, py::arg("voxel_index"),
+           "Whether this voxel is currently marked as a Dirichlet node at all "
+           "(set by add_dirichlet_node()/update_dirichlet_node(), cleared by "
+           "remove_dirichlet_node()). The C++ version returns a mutable bool& you "
+           "could also assign through directly; this binding is read-only -- use "
+           "add_dirichlet_node()/remove_dirichlet_node() to change it from Python.")
         .def_property_readonly("number_of_densities",
             [](Microenvironment &M) { return M.number_of_densities(); },
             "Number of diffusible substrates registered in the microenvironment")

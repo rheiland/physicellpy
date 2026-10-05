@@ -310,16 +310,24 @@
 </li>
 <li class="toctree-l2"><a class="reference internal" href="#microenvironment">Microenvironment</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="#physicellpy.Microenvironment"><code class="docutils literal notranslate"><span class="pre">Microenvironment</span></code></a><ul>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.add_dirichlet_node"><code class="docutils literal notranslate"><span class="pre">Microenvironment.add_dirichlet_node()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.apply_dirichlet_conditions"><code class="docutils literal notranslate"><span class="pre">Microenvironment.apply_dirichlet_conditions()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.bounding_box"><code class="docutils literal notranslate"><span class="pre">Microenvironment.bounding_box</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.density_name"><code class="docutils literal notranslate"><span class="pre">Microenvironment.density_name()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.density_vector_view"><code class="docutils literal notranslate"><span class="pre">Microenvironment.density_vector_view()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.find_density_index"><code class="docutils literal notranslate"><span class="pre">Microenvironment.find_density_index()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.get_substrate_dirichlet_activation"><code class="docutils literal notranslate"><span class="pre">Microenvironment.get_substrate_dirichlet_activation()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.get_substrate_dirichlet_value"><code class="docutils literal notranslate"><span class="pre">Microenvironment.get_substrate_dirichlet_value()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.is_dirichlet_node"><code class="docutils literal notranslate"><span class="pre">Microenvironment.is_dirichlet_node()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.mesh_axes"><code class="docutils literal notranslate"><span class="pre">Microenvironment.mesh_axes</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.mesh_shape"><code class="docutils literal notranslate"><span class="pre">Microenvironment.mesh_shape</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.number_of_densities"><code class="docutils literal notranslate"><span class="pre">Microenvironment.number_of_densities</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.number_of_voxels"><code class="docutils literal notranslate"><span class="pre">Microenvironment.number_of_voxels</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.remove_dirichlet_node"><code class="docutils literal notranslate"><span class="pre">Microenvironment.remove_dirichlet_node()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.set_substrate_dirichlet_activation"><code class="docutils literal notranslate"><span class="pre">Microenvironment.set_substrate_dirichlet_activation()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.simulate_diffusion_decay"><code class="docutils literal notranslate"><span class="pre">Microenvironment.simulate_diffusion_decay()</span></code></a></li>
 <li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.substrate_field"><code class="docutils literal notranslate"><span class="pre">Microenvironment.substrate_field()</span></code></a></li>
+<li class="toctree-l4"><a class="reference internal" href="#physicellpy.Microenvironment.update_dirichlet_node"><code class="docutils literal notranslate"><span class="pre">Microenvironment.update_dirichlet_node()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -1727,7 +1735,19 @@ default magnitudes.</p>
 <dl class="py class">
 <dt class="sig sig-object py" id="physicellpy.Microenvironment">
 <span class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></span><span class="sig-prename descclassname"><span class="pre">physicellpy.</span></span><span class="sig-name descname"><span class="pre">Microenvironment</span></span><a class="headerlink" href="#physicellpy.Microenvironment" title="Link to this definition"></a></dt>
-<dd><dl class="py property">
+<dd><dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.add_dirichlet_node">
+<span class="sig-name descname"><span class="pre">add_dirichlet_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">voxel_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">value</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">list</span><span class="p"><span class="pre">[</span></span><span class="pre">float</span><span class="p"><span class="pre">]</span></span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.add_dirichlet_node" title="Link to this definition"></a></dt>
+<dd><p>Mark a voxel as a Dirichlet node and set its per-substrate value vector (length number_of_densities, ordered by substrate index). Does NOT touch that substrate’s activation flags – see set_substrate_dirichlet_activation().</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.apply_dirichlet_conditions">
+<span class="sig-name descname"><span class="pre">apply_dirichlet_conditions</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.apply_dirichlet_conditions" title="Link to this definition"></a></dt>
+<dd><p>Immediately write every active Dirichlet voxel’s stored value(s) into the substrate field. Already called automatically once per simulate_diffusion_decay()/step() by every solver in BioFVM_solvers.cpp – call this yourself only to force values in right away (e.g. right after setup, before the first diffusion step runs).</p>
+</dd></dl>
+
+<dl class="py property">
 <dt class="sig sig-object py" id="physicellpy.Microenvironment.bounding_box">
 <span class="property"><span class="k"><span class="pre">property</span></span><span class="w"> </span></span><span class="sig-name descname"><span class="pre">bounding_box</span></span><a class="headerlink" href="#physicellpy.Microenvironment.bounding_box" title="Link to this definition"></a></dt>
 <dd><p>[Xmin, Ymin, Zmin, Xmax, Ymax, Zmax] extent of the simulation domain</p>
@@ -1749,6 +1769,32 @@ default magnitudes.</p>
 <dt class="sig sig-object py" id="physicellpy.Microenvironment.find_density_index">
 <span class="sig-name descname"><span class="pre">find_density_index</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">arg0</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">str</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">int</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.find_density_index" title="Link to this definition"></a></dt>
 <dd><p>Index of the named substrate (as registered in the config’s &lt;microenvironment_setup&gt;), or -1 if no substrate has this name</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.get_substrate_dirichlet_activation">
+<span class="sig-name descname"><span class="pre">get_substrate_dirichlet_activation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#physicellpy.Microenvironment.get_substrate_dirichlet_activation" title="Link to this definition"></a></dt>
+<dd><p>Overloaded function.</p>
+<ol class="arabic simple">
+<li><p>get_substrate_dirichlet_activation(self: physicellpy.Microenvironment, substrate_index: int) -&gt; bool</p></li>
+</ol>
+<p>Whether this substrate’s Dirichlet enforcement is on by the substrate-wide default set by the 1-arg set_substrate_dirichlet_activation() – NOT necessarily what’s active at any specific voxel if it was overridden per-voxel since.</p>
+<ol class="arabic simple" start="2">
+<li><p>get_substrate_dirichlet_activation(self: physicellpy.Microenvironment, substrate_index: int, voxel_index: int) -&gt; bool</p></li>
+</ol>
+<p>Whether this substrate’s Dirichlet enforcement is currently on at this specific voxel.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.get_substrate_dirichlet_value">
+<span class="sig-name descname"><span class="pre">get_substrate_dirichlet_value</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">substrate_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">voxel_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">float</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.get_substrate_dirichlet_value" title="Link to this definition"></a></dt>
+<dd><p>This substrate’s stored Dirichlet value at this voxel (set by add_dirichlet_node()/update_dirichlet_node()), regardless of whether it’s currently activated. NOTE: the underlying C++ function (BioFVM_microenvironment.cpp, self-flagged there as ‘TODO? fix confusing swapped usage of args’) takes substrate_index before voxel_index, the opposite order you’d guess from array indexing – this wrapper keeps that same order so it matches get_substrate_dirichlet_activation()’s 2-arg overload above.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.is_dirichlet_node">
+<span class="sig-name descname"><span class="pre">is_dirichlet_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">voxel_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">bool</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.is_dirichlet_node" title="Link to this definition"></a></dt>
+<dd><p>Whether this voxel is currently marked as a Dirichlet node at all (set by add_dirichlet_node()/update_dirichlet_node(), cleared by remove_dirichlet_node()). The C++ version returns a mutable bool&amp; you could also assign through directly; this binding is read-only – use add_dirichlet_node()/remove_dirichlet_node() to change it from Python.</p>
 </dd></dl>
 
 <dl class="py property">
@@ -1776,6 +1822,30 @@ default magnitudes.</p>
 </dd></dl>
 
 <dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.remove_dirichlet_node">
+<span class="sig-name descname"><span class="pre">remove_dirichlet_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">voxel_index</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">int</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.remove_dirichlet_node" title="Link to this definition"></a></dt>
+<dd><p>Stop enforcing a Dirichlet condition at this voxel (clears is_Dirichlet; the stored value vector from add_dirichlet_node() is left in place, so re-adding this voxel later without a new value reuses the old one).</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.set_substrate_dirichlet_activation">
+<span class="sig-name descname"><span class="pre">set_substrate_dirichlet_activation</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#physicellpy.Microenvironment.set_substrate_dirichlet_activation" title="Link to this definition"></a></dt>
+<dd><p>Overloaded function.</p>
+<ol class="arabic simple">
+<li><p>set_substrate_dirichlet_activation(self: physicellpy.Microenvironment, substrate_index: int, new_value: bool) -&gt; None</p></li>
+</ol>
+<p>Turn one substrate’s Dirichlet enforcement on/off at EVERY voxel in the mesh (an O(number_of_voxels) call), regardless of whether each voxel is actually a Dirichlet node. Also sets the substrate-wide default.</p>
+<ol class="arabic simple" start="2">
+<li><p>set_substrate_dirichlet_activation(self: physicellpy.Microenvironment, substrate_index: int, voxel_index: int, new_value: bool) -&gt; None</p></li>
+</ol>
+<p>Turn one substrate’s Dirichlet enforcement on/off at just one voxel.</p>
+<ol class="arabic simple" start="3">
+<li><p>set_substrate_dirichlet_activation(self: physicellpy.Microenvironment, voxel_index: int, new_value: list[bool]) -&gt; None</p></li>
+</ol>
+<p>Replace a voxel’s whole per-substrate Dirichlet activation vector at once (length number_of_densities, ordered by substrate index).</p>
+</dd></dl>
+
+<dl class="py method">
 <dt class="sig sig-object py" id="physicellpy.Microenvironment.simulate_diffusion_decay">
 <span class="sig-name descname"><span class="pre">simulate_diffusion_decay</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">self</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><a class="reference internal" href="#physicellpy.Microenvironment" title="physicellpy.Microenvironment"><span class="pre">physicellpy.Microenvironment</span></a></span></em>, <em class="sig-param"><span class="n"><span class="pre">dt</span></span><span class="p"><span class="pre">:</span></span><span class="w"> </span><span class="n"><span class="pre">float</span></span></em><span class="sig-paren">)</span> <span class="sig-return"><span class="sig-return-icon">&#x2192;</span> <span class="sig-return-typehint"><span class="pre">None</span></span></span><a class="headerlink" href="#physicellpy.Microenvironment.simulate_diffusion_decay" title="Link to this definition"></a></dt>
 <dd><p>Advance substrate diffusion/decay by dt, without touching any cells</p>
@@ -1793,6 +1863,20 @@ default magnitudes.</p>
 <li><p>substrate_field(self: physicellpy.Microenvironment, arg0: str) -&gt; numpy.ndarray[numpy.float64]</p></li>
 </ol>
 <p>Copy of one substrate’s concentration across every voxel, looked up by name</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="physicellpy.Microenvironment.update_dirichlet_node">
+<span class="sig-name descname"><span class="pre">update_dirichlet_node</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="o"><span class="pre">*</span></span><span class="n"><span class="pre">args</span></span></em>, <em class="sig-param"><span class="o"><span class="pre">**</span></span><span class="n"><span class="pre">kwargs</span></span></em><span class="sig-paren">)</span><a class="headerlink" href="#physicellpy.Microenvironment.update_dirichlet_node" title="Link to this definition"></a></dt>
+<dd><p>Overloaded function.</p>
+<ol class="arabic simple">
+<li><p>update_dirichlet_node(self: physicellpy.Microenvironment, voxel_index: int, new_value: list[float]) -&gt; None</p></li>
+</ol>
+<p>Replace a Dirichlet voxel’s whole per-substrate value vector (same effect as add_dirichlet_node() – separate call upstream for readability only).</p>
+<ol class="arabic simple" start="2">
+<li><p>update_dirichlet_node(self: physicellpy.Microenvironment, voxel_index: int, substrate_index: int, new_value: float) -&gt; None</p></li>
+</ol>
+<p>Set one substrate’s Dirichlet value at one voxel, and force that substrate’s activation flag on at this voxel (unlike the whole-vector overload above, which leaves activation flags alone).</p>
 </dd></dl>
 
 </dd></dl>
