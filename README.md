@@ -1,8 +1,16 @@
 # physicellpy
 
-Python bindings (pybind11) for [PhysiCell](https://github.com/MathCancer/PhysiCell)'s
-`/core` classes. Load a PhysiCell config, place cells, step the simulation, and
-read/modify cells and the microenvironment from Python.
+Python bindings (using pybind11) for many of PhysiCell's C++
+classes. Currently, we use the local `PhysiCell-development` dir which 
+contains 1.14.2, plus some merged PRs. The build requires CMake.
+
+If this project gets officially accepted, it should move into https://github.com/PhysiCell-Tools and we should create a workflow that rebuilds the Python wheels when a new PhysiCell release comes out.
+
+One important task to still do is build and test with Python 3.15 "free-threading" to see if we can speed up simulation run times using
+multiple threads. It's likely that we will have issues with certain C++
+data structures.
+
+NOTE: this project has made significant use of Claude Code.
 
 ## What's wrapped
 
