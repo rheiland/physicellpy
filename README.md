@@ -47,6 +47,7 @@ export PYTHONPATH=$PWD:$PYTHONPATH
 
 Prebuilt wheels for macOS (arm64), Linux, and Windows are built by the
 GitHub Actions workflows in `.github/workflows/`, which you run manually.
+See [docs/publishing.md](docs/publishing.md) for publishing to PyPI.
 
 ## Quick start
 
